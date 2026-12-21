@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fixkosten</title>
+<meta name="description" content="Fixkosten im Überblick: Abbuchungen mit Tag und Intervall, 50/50 geteilte Kosten, monatlich schwankende Beträge, gleichbleibende Monatsrate und Anteil pro Person.">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--canvas:light-dark(#f3f3f1,#0a0a0a);--bg:light-dark(#fff,#171717);--ink:light-dark(#0e0e0e,#f2f2f2);--acc:light-dark(#0b6e4f,#3ecf8e);--tint:light-dark(#e3f3ec,#10291f);--warn:light-dark(#c8102e,#ff5a6e);--grey:light-dark(#ececec,#242424);--mute:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#d4d4d4,#333);--p2:light-dark(#7a7a7a,#8a8a8a)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3vw,34px)}h3{font-size:17px;margin:0 0 10px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 clamp(14px,3vw,28px)}
+header{position:sticky;top:0;z-index:10;background:var(--bg);border-top:4px solid var(--acc);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:18px;min-height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-size:20px;font-stretch:112%;font-weight:800}.logo img{width:30px;height:30px;border-radius:7px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+nav a svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
+nav a:hover{background:var(--grey)}nav a[aria-current]{background:var(--tint);color:var(--acc)}nav a[aria-current] svg{color:var(--acc)}
+@media(max-width:760px){
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--bg);border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:12}
+ nav a{flex-direction:column;gap:2px;font-size:12px;padding:6px 8px;flex:1;justify-content:center}
+ main.wrap{padding-bottom:110px!important}
+}
+main.wrap{padding-top:clamp(18px,3vw,30px);padding-bottom:60px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2vw,22px)}
+.stack{display:grid;gap:16px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.hero{border-top:5px solid var(--acc)}
+.big{font-size:clamp(42px,7vw,68px);font-variant-numeric:tabular-nums}
+.lbl{font-size:14px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.note{font-size:13px;color:var(--mute)}
+.persons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+@media(max-width:520px){.persons{grid-template-columns:minmax(0,1fr)}}
+.persons>div{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.persons b.v{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}
+.persons .p1{border-left:5px solid var(--acc)}.persons .p2{border-left:5px solid var(--p2)}
+dl.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:8px 0 0;font-size:14px}
+dl.sum dt,dl.sum dd{padding:4px 0;margin:0;border-bottom:1px solid var(--line)}dl.sum dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+dl.sum dt:last-of-type,dl.sum dd:last-of-type{border-bottom:0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpis b{display:block;font-size:clamp(20px,2.4vw,26px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}.kpis span{font-size:13px;color:var(--mute)}
+.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:180px;position:relative;margin:14px 0 4px;border-bottom:1px solid var(--line)}
+.chart .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.chart .col i{display:block;border-radius:3px 3px 0 0}.chart .col i.sh{background:var(--p2)}.chart .col i.ow{background:var(--acc)}
+.chart .rate{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);pointer-events:none}
+.chart .rate span{position:absolute;right:0;top:-22px;font-size:12px;font-weight:700;background:var(--bg);padding:0 4px}
+.mlbl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute);text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{white-space:normal;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:700;border-bottom:1px solid var(--line);padding:9px 8px}
+td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n{text-align:right;white-space:nowrap}th.n{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--canvas)}tr.click:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+tr.low td.n.bal{color:var(--warn);font-weight:700}
+tr.cur td{background:var(--tint)}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap;margin-left:4px;vertical-align:1px}
+.tag.sh{color:var(--acc)}.tag.var{color:var(--mute)}.tag.end{color:var(--warn)}
+.sub{display:block;font-size:13px;color:var(--mute)}
+.empty{padding:22px 0;color:var(--mute)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:0;border-color:var(--acc)}
+input:disabled{opacity:.4}
+input[type=checkbox]{display:inline-block;width:20px;min-height:20px;height:20px;margin:0 10px 0 0;accent-color:var(--acc);flex:none}
+.chk{display:flex;align-items:center;color:var(--ink);font-weight:500;min-height:44px}
+button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.del{border-color:var(--warn);color:var(--warn)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px;border-width:1.5px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:480px){.g2{grid-template-columns:minmax(0,1fr)}}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:480px){.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.months label{font-size:13px}.months input{padding:8px;min-height:40px}
+.yr{display:flex;align-items:center;gap:4px}.yr b{font-size:20px;min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
+.yr button{min-width:44px;padding:0;font-size:20px}
+dialog{border:1px solid var(--line);border-top:5px solid var(--acc);border-radius:14px;box-shadow:0 20px 60px rgb(0 0 0/.3);padding:22px;width:min(620px,94vw);background:var(--bg);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog form{display:grid;gap:12px}
+.dlgf{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}.dlgf .del{margin-right:auto}
+.up li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.up li:last-child{border-bottom:0}
+.up{list-style:none;margin:0;padding:0}.up .d{color:var(--mute);font-variant-numeric:tabular-nums;width:5.5em;flex:none}.up .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.up .nm{flex:1}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;z-index:30;max-width:92vw}
+.warnbox{border-left:4px solid var(--warn);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
+.okbox{border-left:4px solid var(--acc);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
+@media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="logo"><img src="icons/icon.svg" alt=""><span>Fixkosten</span></div>
+ <nav id="nav">
+  <a href="#uebersicht" data-n="uebersicht"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Übersicht</a>
+  <a href="#fixkosten" data-n="fixkosten"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Fixkosten</a>
+  <a href="#kalender" data-n="kalender"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Kalender</a>
+  <a href="#einstellungen" data-n="einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</a>
+ </nav>
+</div></header>
+
+<main class="wrap">
+<!-- ÜBERSICHT -->
+<section data-v="uebersicht">
+ <div class="ph"><h2>Übersicht</h2>
+  <div class="yr"><button class="sm" data-yr="-1" aria-label="Vorjahr">‹</button><b id="yrL"></b><button class="sm" data-yr="1" aria-label="Folgejahr">›</button></div>
+ </div>
+ <div id="ovEmpty" class="card" hidden>
+  <h3>Noch keine Fixkosten</h3>
+  <p class="note">Lege deine erste Fixkosten-Position an oder lade Beispieldaten, um dir die App anzusehen.</p>
+  <div class="row"><button class="pri" data-add>Fixkosten anlegen</button><button data-demo>Beispieldaten laden</button></div>
+ </div>
+ <div id="ovBody" class="stack">
+  <div class="card hero">
+   <div class="lbl">Monatlich überweisen</div>
+   <div class="big" id="rate"></div>
+   <div class="note" id="rateNote"></div>
+   <div class="persons">
+    <div class="p1"><div class="lbl" id="p1L"></div><b class="v" id="p1V"></b>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd></dl></div>
+    <div class="p2"><div class="lbl" id="p2L"></div><b class="v" id="p2V"></b>
+     <dl class="sum"><dt>50 % der geteilten</dt><dd id="p2Sh"></dd></dl></div>
+   </div>
+   <div id="bufBox"></div>
+  </div>
+  <div class="kpis">
+   <div><b id="kYear"></b><span>Fixkosten im Jahr</span></div>
+   <div><b id="kShared"></b><span>davon geteilt</span></div>
+   <div><b id="kMax"></b><span id="kMaxL">teuerster Monat</span></div>
+  </div>
+  <div class="cols">
+   <div class="card">
+    <h3>Abbuchungen je Monat</h3>
+    <div class="chart" id="chart"></div>
+    <div class="mlbl" id="chartL"></div>
+    <div class="legend"><span><b style="background:var(--acc)"></b>nur <span class="n1"></span></span><span><b style="background:var(--p2)"></b>geteilt</span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
+   </div>
+   <div class="card">
+    <h3>Nächste Abbuchungen</h3>
+    <ul class="up" id="upcoming"></ul>
+   </div>
+  </div>
+  <div class="card">
+   <h3>Monatsverlauf des Kontos</h3>
+   <p class="note" style="margin-top:-6px">Annahme: Die Monatsrate geht zum Monatsanfang ein, Startstand am 1. Januar ist der empfohlene Puffer.</p>
+   <div class="scroll"><table>
+    <thead><tr><th>Monat</th><th class="n">Abbuchungen</th><th class="n hide-s">davon geteilt</th><th class="n hide-s">Einzahlung</th><th class="n">Stand am Monatsende</th></tr></thead>
+    <tbody id="mTbl"></tbody>
+   </table></div>
+  </div>
+ </div>
+</section>
+
+<!-- FIXKOSTEN -->
+<section data-v="fixkosten">
+ <div class="ph"><h2>Fixkosten</h2>
+  <div class="row"><select id="sort" aria-label="Sortierung" style="margin:0;width:auto">
+   <option value="day">nach Abbuchungstag</option><option value="name">nach Name</option><option value="amt">nach Betrag pro Monat</option><option value="cat">nach Kategorie</option></select>
+   <button class="pri" data-add>+ Neu</button></div>
+ </div>
+ <div class="card">
+  <div class="scroll"><table>
+   <thead><tr><th>Name</th><th class="hide-s">Intervall</th><th class="n">Betrag</th><th class="n">Ø Monat</th></tr></thead>
+   <tbody id="list"></tbody>
+  </table></div>
+  <div id="listEmpty" class="empty" hidden>Noch nichts angelegt. Tippe auf „+ Neu“.</div>
+ </div>
+ <p class="note" id="listSum"></p>
+</section>
+
+<!-- KALENDER -->
+<section data-v="kalender">
+ <div class="ph"><h2>Kalender</h2>
+  <div class="yr"><button class="sm" data-mo="-1" aria-label="Vormonat">‹</button><b id="moL" style="min-width:7.5em"></b><button class="sm" data-mo="1" aria-label="Folgemonat">›</button></div>
+ </div>
+ <div class="kpis" id="moK"></div>
+ <div class="card" style="margin-top:16px">
+  <div class="scroll"><table>
+   <thead><tr><th>Tag</th><th>Name</th><th class="n">Betrag</th><th class="n hide-s" id="moP1"></th><th class="n hide-s" id="moP2"></th></tr></thead>
+   <tbody id="moTbl"></tbody>
+  </table></div>
+  <div id="moEmpty" class="empty" hidden>In diesem Monat wird nichts abgebucht.</div>
+ </div>
+</section>
+
+<!-- EINSTELLUNGEN -->
+<section data-v="einstellungen">
+ <div class="ph"><h2>Einstellungen</h2></div>
+ <div class="stack" style="max-width:640px">
+  <div class="card grid">
+   <h3>Personen</h3>
+   <div class="grid g2">
+    <label>Hauptperson<input id="sP1" maxlength="30"></label>
+    <label>Zweite Person<input id="sP2" maxlength="30"></label>
+   </div>
+   <p class="note" style="margin:0">Die Hauptperson trägt alle Fixkosten, die nicht geteilt werden, plus die Hälfte der geteilten. Die zweite Person zahlt die Hälfte der geteilten Kosten.</p>
+  </div>
+  <div class="card grid">
+   <h3>Monatsrate runden</h3>
+   <select id="sRound">
+    <option value="0.01">auf den Cent genau (aufgerundet)</option>
+    <option value="1">auf volle Euro aufrunden</option>
+    <option value="5">auf 5 € aufrunden</option>
+    <option value="10">auf 10 € aufrunden</option>
+   </select>
+   <p class="note" style="margin:0">Gerundet wird pro Person. Aufrunden sorgt für einen kleinen Überschuss, der sich auf dem Konto sammelt.</p>
+  </div>
+  <div class="card grid">
+   <h3>Daten</h3>
+   <p class="note" style="margin:0">Alle Daten bleiben auf diesem Gerät im Browser. Mach ab und zu eine Sicherung, besonders bevor du Browserdaten löschst oder das Gerät wechselst.</p>
+   <div class="row">
+    <button id="exp">Sicherung herunterladen</button>
+    <button id="impB">Sicherung einspielen</button><input type="file" id="imp" accept="application/json,.json" hidden>
+   </div>
+   <div class="row"><button data-demo>Beispieldaten laden</button><button class="del" id="wipe">Alle Daten löschen</button></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog" novalidate>
+  <h3 id="dlgT" style="font-size:22px">Fixkosten</h3>
+  <label>Name<input name="name" required maxlength="60" placeholder="z. B. Miete, Strom, Handyvertrag"></label>
+  <div class="grid g2">
+   <label>Betrag in €<input name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+   <label>Kategorie<input name="cat" list="cats" maxlength="30" placeholder="optional"></label>
+  </div>
+  <datalist id="cats"></datalist>
+  <div class="grid g2">
+   <label>Intervall<select name="interval">
+    <option value="1">monatlich</option><option value="2">alle 2 Monate</option><option value="3">vierteljährlich</option>
+    <option value="4">alle 4 Monate</option><option value="6">halbjährlich</option><option value="12">jährlich</option></select></label>
+   <label>Erste Abbuchung<input name="first" type="date" required></label>
+  </div>
+  <p class="note" style="margin:-4px 0 0" id="fHint"></p>
+  <label>Läuft bis (optional)<input name="end" type="date"></label>
+  <label class="chk"><input type="checkbox" name="shared">50/50 geteilt mit <span class="n2" style="margin-left:4px"></span></label>
+  <label class="chk"><input type="checkbox" name="variable">Betrag variiert je Monat</label>
+  <div id="varBox" hidden>
+   <p class="note" style="margin:0 0 8px">Beträge für die einzelnen Monate. Leere Felder nutzen den Standardbetrag oben, ausgegraute Monate haben keine Abbuchung.</p>
+   <div class="months" id="mInputs"></div>
+  </div>
+  <label>Notiz<textarea name="note" rows="2" maxlength="300"></textarea></label>
+  <p id="fErr" class="note" style="color:var(--warn);font-weight:600;margin:0" hidden></p>
+  <div class="dlgf">
+   <button type="button" class="del" id="fDel">Löschen</button>
+   <button type="button" id="fCancel">Abbrechen</button>
+   <button type="submit" class="pri">Speichern</button>
+  </div>
+ </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const KEY = 'fixkosten-v1';
+const MN = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const MS = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const IV = {1:'monatlich',2:'alle 2 Monate',3:'vierteljährlich',4:'alle 4 Monate',6:'halbjährlich',12:'jährlich'};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const eur = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'});
+const E = v => eur.format(Math.abs(v) < 0.005 ? 0 : v);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = new Date();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+let S = load();
+let year = today.getFullYear();
+let calY = today.getFullYear(), calM = today.getMonth();
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && Array.isArray(d.items)) return norm(d);
+  } catch {}
+  return norm({});
+}
+function norm(d) {
+  return {
+    v: 1,
+    settings: Object.assign({p1: 'Ich', p2: 'Partner/in', round: 0.01}, d.settings || {}),
+    items: (d.items || []).filter(i => i && i.name && /^\d{4}-\d{2}-\d{2}$/.test(i.first)),
+  };
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  render();
+}
+const parseNum = v => {
+  v = String(v ?? '').trim().replace(/\s|€/g, '');
+  if (!v) return NaN;
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  return Number(v);
+};
+const fmtNum = n => (n == null || isNaN(n)) ? '' : String(Math.round(n * 100) / 100).replace('.', ',');
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+// ---------- Rechenlogik ----------
+const parts = s => { const [y, m, d] = s.split('-').map(Number); return {y, m: m - 1, d}; };
+const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+
+// Betrag, der für Posten `it` im Monat (y, m) abgebucht wird, sonst 0.
+function charge(it, y, m) {
+  const f = parts(it.first), abs = y * 12 + m, fa = f.y * 12 + f.m;
+  if (abs < fa || (abs - fa) % it.interval) return 0;
+  if (it.end) {
+    const e = parts(it.end), day = Math.min(f.d, dim(y, m));
+    if (abs > e.y * 12 + e.m || (abs === e.y * 12 + e.m && day > e.d)) return 0;
+  }
+  if (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') return +it.amounts[m];
+  return +it.amount || 0;
+}
+const chargeDay = (it, y, m) => Math.min(parts(it.first).d, dim(y, m));
+// In welchen Kalendermonaten bucht der Posten grundsätzlich ab (ohne Start/Ende)?
+const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m - f.m) % it.interval + it.interval) % it.interval === 0); };
+
+const ceilTo = (v, step) => v <= 0 ? 0 : Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
+
+function yearCalc(y) {
+  const months = MS.map((_, m) => {
+    let total = 0, shared = 0;
+    for (const it of S.items) { const a = charge(it, y, m); total += a; if (it.shared) shared += a; }
+    return {total, shared, own: total - shared};
+  });
+  const sum = k => months.reduce((s, x) => s + x[k], 0);
+  const total = sum('total'), shared = sum('shared'), own = total - shared;
+  const step = +S.settings.round || 0.01;
+  const p2 = ceilTo(shared / 2 / 12, step);
+  const p1 = ceilTo((own + shared / 2) / 12, step);
+  const rate = p1 + p2;
+  // Puffer: Konto darf nie ins Minus rutschen, Rate kommt zum Monatsanfang.
+  let bal = 0, min = 0;
+  for (const x of months) { bal += rate - x.total; min = Math.min(min, bal); }
+  const buffer = Math.round(-min * 100) / 100;
+  // Puffer-Anteil der zweiten Person (nur geteilte Hälfte)
+  let b2 = 0, m2 = 0;
+  for (const x of months) { b2 += p2 - x.shared / 2; m2 = Math.min(m2, b2); }
+  const buf2 = Math.round(-m2 * 100) / 100;
+  return {months, total, shared, own, p1, p2, rate, buffer, buf2, buf1: Math.max(0, Math.round((buffer - buf2) * 100) / 100)};
+}
+
+function upcoming(days = 45) {
+  const out = [], end = new Date(today); end.setDate(end.getDate() + days);
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  for (let k = 0; k < 3; k++) {
+    const y = today.getFullYear() + Math.floor((today.getMonth() + k) / 12), m = (today.getMonth() + k) % 12;
+    for (const it of S.items) {
+      const a = charge(it, y, m); if (!a) continue;
+      const d = new Date(y, m, chargeDay(it, y, m));
+      if (d >= t0 && d <= end) out.push({d, it, a});
+    }
+  }
+  return out.sort((a, b) => a.d - b.d || a.it.name.localeCompare(b.it.name));
+}
+
+// ---------- Darstellung ----------
+function render() {
+  const {p1, p2} = S.settings;
+  $$('.n1').forEach(e => e.textContent = p1);
+  $$('.n2').forEach(e => e.textContent = p2);
+  renderOverview(); renderList(); renderCal();
+}
+
+function renderOverview() {
+  const empty = !S.items.length;
+  $('#ovEmpty').hidden = !empty; $('#ovBody').hidden = empty;
+  $('#yrL').textContent = year;
+  if (empty) return;
+  const r = yearCalc(year), st = S.settings;
+  $('#rate').textContent = E(r.rate);
+  $('#rateNote').textContent = r.total ? `${E(r.total)} Fixkosten in ${year} ÷ 12 Monate${+st.round > 0.01 ? ', aufgerundet' : ''}` : `Für ${year} sind keine Abbuchungen geplant.`;
+  $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
+  $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
+  $('#p1Own').textContent = E(r.own / 12); $('#p1Sh').textContent = E(r.shared / 24); $('#p2Sh').textContent = E(r.shared / 24);
+  $('#bufBox').innerHTML = r.buffer > 0.004
+    ? `<div class="warnbox"><b>Startpuffer ${E(r.buffer)} am 1. Januar.</b> Einige Kosten fallen früh im Jahr an, bevor genug angespart ist. Mit diesem Betrag auf dem Konto rutscht es nie ins Minus.${r.buf2 > 0.004 ? ` Davon entfallen ${E(r.buf2)} auf ${esc(st.p2)} und ${E(r.buf1)} auf ${esc(st.p1)}.` : ''} Ist der Puffer einmal da, reicht ab dann die Monatsrate.</div>`
+    : `<div class="okbox">Kein Startpuffer nötig: Die Monatsrate deckt jeden Monat ab.</div>`;
+  $('#kYear').textContent = E(r.total); $('#kShared').textContent = E(r.shared);
+  const mx = r.months.reduce((b, x, i) => x.total > r.months[b].total ? i : b, 0);
+  $('#kMax').textContent = E(r.months[mx].total); $('#kMaxL').textContent = `teuerster Monat (${MN[mx]})`;
+  // Diagramm
+  const top = Math.max(r.rate, ...r.months.map(x => x.total)) || 1;
+  // eigene Kosten oben, geteilte unten
+  $('#chart').innerHTML = r.months.map((x, i) =>
+    `<div class="col" title="${MN[i]}: ${E(x.total)}, davon geteilt ${E(x.shared)}"><i class="ow" style="height:${x.own / top * 100}%"></i><i class="sh" style="height:${x.shared / top * 100}%;border-radius:${x.own ? 0 : '3px 3px 0 0'}"></i></div>`
+  ).join('') + `<div class="rate" style="bottom:${r.rate / top * 100}%"><span>${E(r.rate)}</span></div>`;
+  $('#chartL').innerHTML = MS.map(m => `<span>${m}</span>`).join('');
+  // Tabelle
+  let bal = r.buffer;
+  $('#mTbl').innerHTML = r.months.map((x, i) => {
+    bal += r.rate - x.total;
+    const cur = year === today.getFullYear() && i === today.getMonth();
+    return `<tr class="${bal < 0.005 && x.total > 0 && r.buffer > 0 ? 'low' : ''}${cur ? ' cur' : ''}"><td>${MN[i]}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${E(r.rate)}</td><td class="n bal">${E(bal)}</td></tr>`;
+  }).join('');
+  // Nächste Abbuchungen
+  const up = upcoming();
+  $('#upcoming').innerHTML = up.length ? up.slice(0, 12).map(u =>
+    `<li><span class="d">${u.d.toLocaleDateString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit'})}</span><span class="nm">${esc(u.it.name)}${u.it.shared ? '<span class="tag sh">50/50</span>' : ''}</span><span class="a">${E(u.a)}</span></li>`
+  ).join('') : '<li class="empty">In den nächsten 45 Tagen keine Abbuchungen.</li>';
+}
+
+function avgMonthly(it) {
+  // Durchschnitt pro Monat über einen vollen Zyklus (12 Monate), ohne Start/Ende
+  const ms = monthsOf(it);
+  let s = 0;
+  ms.forEach((on, m) => { if (on) s += (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') ? +it.amounts[m] : +it.amount || 0; });
+  return s / 12;
+}
+
+function renderList() {
+  const sort = $('#sort').value;
+  const items = [...S.items];
+  const key = {
+    day: it => parts(it.first).d * 1000 + parts(it.first).m,
+    name: it => it.name.toLowerCase(),
+    amt: it => -avgMonthly(it),
+    cat: it => (it.cat || '~').toLowerCase() + '|' + it.name.toLowerCase(),
+  }[sort];
+  items.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; });
+  const todayStr = iso(today);
+  $('#list').innerHTML = items.map(it => {
+    const f = parts(it.first), ended = it.end && it.end < todayStr, future = it.first > todayStr;
+    const when = it.interval === 1 ? `am ${f.d}.` : `am ${f.d}. ${monthsOf(it).map((on, m) => on ? MS[m] : '').filter(Boolean).join(', ')}`;
+    return `<tr class="click" tabindex="0" data-id="${it.id}">
+      <td><b>${esc(it.name)}</b>${it.shared ? '<span class="tag sh">50/50</span>' : ''}${it.variable ? '<span class="tag var">variabel</span>' : ''}${ended ? '<span class="tag end">beendet</span>' : future ? '<span class="tag var">ab ' + new Date(it.first).toLocaleDateString('de-DE') + '</span>' : ''}
+        <span class="sub">${esc(it.cat ? it.cat + ' · ' : '')}${IV[it.interval]} ${when}</span></td>
+      <td class="hide-s">${IV[it.interval]}</td>
+      <td class="n">${it.variable ? 'ca. ' : ''}${E(+it.amount || 0)}</td>
+      <td class="n">${E(avgMonthly(it))}</td></tr>`;
+  }).join('');
+  $('#listEmpty').hidden = !!items.length;
+  const active = S.items.filter(it => !(it.end && it.end < todayStr));
+  const tot = active.reduce((s, it) => s + avgMonthly(it), 0), sh = active.filter(it => it.shared).reduce((s, it) => s + avgMonthly(it), 0);
+  $('#listSum').textContent = items.length ? `${S.items.length} Posten · laufende Posten ergeben Ø ${E(tot)} pro Monat, davon ${E(sh)} geteilt.` : '';
+  $('#cats').innerHTML = [...new Set(S.items.map(i => i.cat).filter(Boolean))].sort().map(c => `<option value="${esc(c)}">`).join('');
+}
+
+function renderCal() {
+  $('#moL').textContent = `${MN[calM]} ${calY}`;
+  const rows = S.items.map(it => ({it, a: charge(it, calY, calM), d: chargeDay(it, calY, calM)})).filter(x => x.a)
+    .sort((a, b) => a.d - b.d || a.it.name.localeCompare(b.it.name));
+  const tot = rows.reduce((s, x) => s + x.a, 0), sh = rows.filter(x => x.it.shared).reduce((s, x) => s + x.a, 0);
+  const {p1, p2} = S.settings;
+  $('#moP1').textContent = p1; $('#moP2').textContent = p2;
+  $('#moK').innerHTML = `<div><b>${E(tot)}</b><span>Abbuchungen im ${MN[calM]}</span></div><div><b>${E(tot - sh / 2)}</b><span>Anteil ${esc(p1)}</span></div><div><b>${E(sh / 2)}</b><span>Anteil ${esc(p2)}</span></div>`;
+  $('#moTbl').innerHTML = rows.map(x => `<tr class="click" tabindex="0" data-id="${x.it.id}"><td>${String(x.d).padStart(2, '0')}.${String(calM + 1).padStart(2, '0')}.</td><td>${esc(x.it.name)}${x.it.shared ? '<span class="tag sh">50/50</span>' : ''}</td><td class="n">${E(x.a)}</td><td class="n hide-s">${E(x.it.shared ? x.a / 2 : x.a)}</td><td class="n hide-s">${E(x.it.shared ? x.a / 2 : 0)}</td></tr>`).join('');
+  $('#moEmpty').hidden = !!rows.length;
+}
+
+// ---------- Navigation ----------
+function route() {
+  const v = (location.hash || '#uebersicht').slice(1);
+  const ok = $$('section[data-v]').some(s => s.dataset.v === v) ? v : 'uebersicht';
+  $$('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === ok));
+  $$('#nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.n === ok));
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+// ---------- Formular ----------
+const frm = $('#frm'), dlg = $('#dlg');
+let editId = null;
+function buildMonths(amounts = {}) {
+  $('#mInputs').innerHTML = MS.map((m, i) => `<label>${m}<input data-m="${i}" inputmode="decimal" value="${esc(fmtNum(amounts[i] === '' ? null : amounts[i]))}"></label>`).join('');
+  syncForm();
+}
+function syncForm() {
+  const iv = +frm.interval.value, first = frm.first.value;
+  $('#varBox').hidden = !frm.variable.checked;
+  const def = parseNum(frm.amount.value);
+  if (first) {
+    const tmp = {first, interval: iv}, ms = monthsOf(tmp);
+    $$('#mInputs input').forEach(inp => { const on = ms[+inp.dataset.m]; inp.disabled = !on; inp.placeholder = on && !isNaN(def) ? fmtNum(def) : ''; });
+    const f = parts(first);
+    $('#fHint').textContent = iv === 1 ? `Abbuchung jeden Monat am ${f.d}.` : `Abbuchung am ${f.d}. im ${ms.map((on, m) => on ? MN[m] : '').filter(Boolean).join(', ')}.`;
+  } else $('#fHint').textContent = 'Der Tag bestimmt den Abbuchungstag, der Monat den Rhythmus.';
+}
+['interval', 'first', 'variable', 'amount'].forEach(n => frm[n].addEventListener('input', syncForm));
+frm.interval.addEventListener('change', syncForm);
+
+function openForm(id) {
+  editId = id || null;
+  const it = S.items.find(i => i.id === id) || {interval: 1, first: iso(new Date(today.getFullYear(), today.getMonth(), 1)), amounts: {}};
+  $('#dlgT').textContent = id ? 'Fixkosten bearbeiten' : 'Neue Fixkosten';
+  frm.name.value = it.name || ''; frm.amount.value = fmtNum(it.amount); frm.cat.value = it.cat || '';
+  frm.interval.value = it.interval; frm.first.value = it.first; frm.end.value = it.end || '';
+  frm.shared.checked = !!it.shared; frm.variable.checked = !!it.variable; frm.note.value = it.note || '';
+  $('#fDel').hidden = !id; $('#fErr').hidden = true;
+  buildMonths(it.amounts || {});
+  dlg.showModal();
+}
+frm.addEventListener('submit', e => {
+  e.preventDefault();
+  const err = m => { $('#fErr').textContent = m; $('#fErr').hidden = false; };
+  const name = frm.name.value.trim(), amount = parseNum(frm.amount.value), variable = frm.variable.checked;
+  const amounts = {};
+  let bad = false;
+  $$('#mInputs input').forEach(inp => { if (inp.disabled || !inp.value.trim()) return; const v = parseNum(inp.value); if (isNaN(v) || v < 0) bad = true; else amounts[inp.dataset.m] = Math.round(v * 100) / 100; });
+  if (!name) return err('Bitte einen Namen eingeben.');
+  if (!variable && (isNaN(amount) || amount < 0)) return err('Bitte einen gültigen Betrag eingeben.');
+  if (variable && isNaN(amount) && !Object.keys(amounts).length) return err('Bitte einen Standardbetrag oder Monatsbeträge eingeben.');
+  if (variable && bad) return err('Ein Monatsbetrag ist ungültig.');
+  if (!frm.first.value) return err('Bitte das Datum der ersten Abbuchung angeben.');
+  if (frm.end.value && frm.end.value < frm.first.value) return err('„Läuft bis“ liegt vor der ersten Abbuchung.');
+  const it = {
+    id: editId || uid(), name, cat: frm.cat.value.trim(), amount: isNaN(amount) ? 0 : Math.round(amount * 100) / 100,
+    interval: +frm.interval.value, first: frm.first.value, end: frm.end.value, shared: frm.shared.checked,
+    variable, amounts: variable ? amounts : {}, note: frm.note.value.trim(),
+  };
+  const i = S.items.findIndex(x => x.id === it.id);
+  if (i >= 0) S.items[i] = it; else S.items.push(it);
+  save(); dlg.close(); toast(editId ? 'Gespeichert' : 'Angelegt');
+});
+$('#fCancel').onclick = () => dlg.close();
+$('#fDel').onclick = () => {
+  const it = S.items.find(i => i.id === editId);
+  if (!it || !confirm(`„${it.name}“ wirklich löschen?`)) return;
+  S.items = S.items.filter(i => i.id !== editId); save(); dlg.close(); toast('Gelöscht');
+};
+
+// ---------- Ereignisse ----------
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],tr.click');
+  if (!t) return;
+  if (t.matches('[data-add]')) openForm();
+  else if (t.matches('[data-demo]')) demo();
+  else if (t.dataset.yr) { year += +t.dataset.yr; renderOverview(); }
+  else if (t.dataset.mo) { calM += +t.dataset.mo; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(); }
+  else if (t.dataset.id) openForm(t.dataset.id);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('tr.click')) openForm(e.target.dataset.id); });
+$('#sort').onchange = () => { localStorage.setItem(KEY + '-sort', $('#sort').value); renderList(); };
+$('#sort').value = localStorage.getItem(KEY + '-sort') || 'day';
+
+function bindSettings() {
+  $('#sP1').value = S.settings.p1; $('#sP2').value = S.settings.p2; $('#sRound').value = String(S.settings.round);
+}
+$('#sP1').onchange = e => { S.settings.p1 = e.target.value.trim() || 'Ich'; save(); };
+$('#sP2').onchange = e => { S.settings.p2 = e.target.value.trim() || 'Partner/in'; save(); };
+$('#sRound').onchange = e => { S.settings.round = +e.target.value; save(); };
+$('#exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'}));
+  a.download = `fixkosten-${iso(today)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#impB').onclick = () => $('#imp').click();
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || !Array.isArray(d.items)) throw 0;
+    if (S.items.length && !confirm('Die aktuellen Daten werden durch die Sicherung ersetzt. Fortfahren?')) return;
+    S = norm(d); save(); bindSettings(); toast(`${S.items.length} Posten eingespielt`);
+  } catch { alert('Die Datei ist keine gültige Fixkosten-Sicherung.'); }
+};
+$('#wipe').onclick = () => {
+  if (!confirm('Wirklich alle Fixkosten und Einstellungen löschen? Das lässt sich nicht rückgängig machen.')) return;
+  S = norm({}); save(); bindSettings(); toast('Alle Daten gelöscht');
+};
+
+function demo() {
+  if (S.items.length && !confirm('Beispieldaten zu deinen vorhandenen Posten hinzufügen?')) return;
+  const y = today.getFullYear(), d = (m, day) => `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const v = (n, cat, amount, interval, first, shared, extra = {}) => ({id: uid(), name: n, cat, amount, interval, first, end: '', shared, variable: false, amounts: {}, note: '', ...extra});
+  S.items.push(
+    v('Miete', 'Wohnen', 980, 1, d(1, 1), true),
+    v('Strom', 'Wohnen', 85, 1, d(1, 15), true),
+    v('Internet', 'Wohnen', 39.99, 1, d(1, 5), true),
+    v('Rundfunkbeitrag', 'Wohnen', 55.08, 3, d(1, 15), true),
+    v('Hausrat- & Haftpflicht', 'Versicherung', 142.5, 12, d(3, 1), true),
+    v('Kfz-Versicherung', 'Auto', 486, 12, d(1, 1), false),
+    v('Kfz-Steuer', 'Auto', 132, 12, d(6, 10), false),
+    v('Handyvertrag', 'Kommunikation', 24.99, 1, d(1, 28), false),
+    v('Fitnessstudio', 'Freizeit', 29.9, 1, d(1, 1), false),
+    v('Streaming', 'Freizeit', 17.99, 1, d(1, 12), true),
+    v('Heizung (Abschlag)', 'Wohnen', 60, 1, d(1, 20), true, {variable: true, amounts: {0: 110, 1: 110, 2: 90, 9: 80, 10: 100, 11: 110}}),
+  );
+  save(); toast('Beispieldaten geladen');
+}
+
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 2200); }
+
+addEventListener('storage', e => { if (e.key === KEY) { S = load(); bindSettings(); render(); } });
+bindSettings(); render(); route();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

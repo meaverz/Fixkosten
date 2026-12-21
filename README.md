@@ -31,7 +31,8 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 1. Jede Abbuchung jedes Postens wird im richtigen Monat erfasst. Der Monat der ersten Abbuchung legt zusammen mit dem Intervall fest, in welchen Monaten abgebucht wird. Beginn, Ende, Schlussrate, Monatsbeträge und Betragsänderungen werden berücksichtigt.
 2. Intern wird für das laufende und das folgende Kalenderjahr je Person eine Rate berechnet: Jahreskosten ÷ 12, plus die Veränderung des Puffers, den der Januar des jeweils nächsten Jahres braucht. Das Konto geht dabei nie ins Minus.
 3. Angezeigt wird je Person der höhere der beiden Werte. Damit reicht ein und derselbe Betrag sicher für beide Jahre. Steigen die Kosten im nächsten Jahr, wird schon jetzt mehr angespart. Was dadurch zusätzlich zusammenkommt, bleibt als Polster auf dem Konto.
-4. Monatsrate = beide Anteile zusammen, je Person aufgerundet.
+4. Verträge, die auslaufen (Enddatum, Kündigung, letzte Kreditrate), senken die Rate nicht im Voraus: Für die Berechnung laufen sie mit ihrem normalen Betrag weiter, eine Schlussrate zählt in ihrem Monat. Erst ab dem Monat nach der letzten Abbuchung fallen sie heraus und die Rate sinkt. Die Übersicht zeigt an, ab wann das voraussichtlich passiert.
+5. Monatsrate = beide Anteile zusammen, je Person aufgerundet.
 
 ## Daten sichern
 

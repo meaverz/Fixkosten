@@ -395,8 +395,9 @@ function charge(it, y, m) {
   if (abs < fa || (abs - fa) % it.interval) return 0;
   if (it.end) {
     const last = lastAbs(it);
-    if (last == null || abs > last) return 0;
-    if (abs === last && it.final != null && it.final !== '') return +it.final;
+    if (last == null) return 0;
+    if (abs > last) { if (!it.cont) return 0; }
+    else if (abs === last && it.final != null && it.final !== '') return +it.final;
   }
   return amountFor(it, m, `${y}-${pad(m + 1)}-${pad(chargeDay(it, y, m))}`);
 }
@@ -500,14 +501,22 @@ function yearCalc(y, items = S.items) {
 // (Rate deckt das Jahr, Ende Dezember ist der Puffer für den nächsten Januar da). Angezeigt wird je Person
 // der höhere Wert aus laufendem und folgendem Jahr. Damit reicht der Betrag sicher für beide Jahre;
 // steigt etwas im nächsten Jahr, wird schon jetzt mehr angespart.
-function planCalc(items = S.items) {
-  const cy = today.getFullYear(), A = yearCalc(cy, items), B = yearCalc(cy + 1, items);
+// Für die Ratenberechnung laufen Verträge mit Enddatum gedanklich mit dem normalen Betrag weiter
+// (eine Schlussrate bleibt in ihrem Monat). Die Rate sinkt so erst, wenn die letzte Rate abgebucht ist:
+// Ab dem Folgemonat fällt der Vertrag ganz aus der Rechnung.
+function planItems(items, ref) {
+  return items.filter(it => { if (!it.end) return true; const l = lastAbs(it); return l != null && l >= ref; })
+    .map(it => it.end ? {...it, cont: true} : it);
+}
+function planCalc(items = S.items, ref = curAbs()) {
+  const cy = Math.floor(ref / 12), P = planItems(items, ref);
+  const A = yearCalc(cy, P), B = yearCalc(cy + 1, P);
   const p1 = Math.max(A.p1, B.p1), p2 = Math.max(A.p2, B.p2);
-  const a0 = curAbs(), endA = (cy + 1) * 12 + 11, months = [];
+  const a0 = ref, endA = (cy + 1) * 12 + 11, months = [];
   for (let a = a0; a <= endA; a++) months.push(monthRow(items, a));
-  // Soll-Kontostand zu Beginn des aktuellen Monats laut Jahresplan
+  // Soll-Kontostand zu Beginn des Monats laut Jahresplan
   let s1 = A.buf1, s2 = A.buf2;
-  for (let m = 0; m < today.getMonth(); m++) { s1 += A.p1 - A.months[m].d1; s2 += A.p2 - A.months[m].d2; }
+  for (let m = 0; m < ref % 12; m++) { s1 += A.p1 - A.months[m].d1; s2 += A.p2 - A.months[m].d2; }
   s1 = Math.max(0, r2(s1)); s2 = Math.max(0, r2(s2));
   const own = A.own + B.own, shared = A.shared + B.shared, p2only = A.p2only + B.p2only;
   const step = +S.settings.round || 0.01;
@@ -530,7 +539,15 @@ function renderOverview() {
   if (empty) return;
   const r = planCalc(), st = S.settings, a0 = curAbs();
   $('#rate').textContent = E(r.rate);
-  $('#rateNote').textContent = `Reicht für alle Abbuchungen bis ${absName(r.endA)} und wird bei jeder Änderung sofort neu berechnet.`
+  // Rate in den kommenden Monaten (sinkt erst nach der letzten Rate auslaufender Verträge)
+  const rates = r.months.map((x, i) => i ? planCalc(S.items, x.a).rate : r.rate);
+  const drop = rates.findIndex(v => v < r.rate - 0.005);
+  let dropTxt = '';
+  if (drop > 0) {
+    const a = r.months[drop].a, ended = S.items.filter(it => it.end && lastAbs(it) === a - 1).map(it => it.name);
+    dropTxt = ` Ab ${absName(a)} voraussichtlich ${E(rates[drop])}${ended.length ? ` (nach der letzten Rate von ${ended.join(', ')})` : ''}.`;
+  }
+  $('#rateNote').textContent = `Reicht für alle Abbuchungen bis ${absName(r.endA)} und wird bei jeder Änderung sofort neu berechnet.${dropTxt}`
     + (Math.abs(r.adjust) >= 0.01 ? ` Enthält ${r.adjust > 0 ? '+' : '−'}${E(Math.abs(r.adjust))} Rücklagenanpassung.` : '');
   $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
   $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
@@ -563,11 +580,12 @@ function renderOverview() {
   ).join('') + `<div class="rate" style="bottom:${r.rate / top * 100}%"><span>${E(r.rate)}</span></div>`;
   $('#chartL').innerHTML = r.months.map((x, i) => `<span class="${i % 2 ? 'odd' : ''}">${MS[x.a % 12]}${x.a % 12 === 0 || i === 0 ? `<small>${Math.floor(x.a / 12)}</small>` : ''}</span>`).join('');
   // Tabelle
-  $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Was durch die gleichbleibende Rate zusätzlich angespart wird, bleibt als Polster.`;
+  $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Fett markiert: Ab diesem Monat ändert sich die Rate. Was zusätzlich angespart wird, bleibt als Polster.`;
   let bal = r.soll;
   $('#mTbl').innerHTML = r.months.map((x, i) => {
-    bal += r.rate - x.total;
-    return `<tr class="${bal < 0.005 && x.total > 0 && r.soll > 0 ? 'low' : ''}${i === 0 ? ' cur' : ''}"><td>${absName(x.a)}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${E(r.rate)}</td><td class="n bal">${E(bal)}</td></tr>`;
+    const rt = rates[i];
+    bal += rt - x.total;
+    return `<tr class="${bal < 0.005 && x.total > 0 && r.soll > 0 ? 'low' : ''}${i === 0 ? ' cur' : ''}"><td>${absName(x.a)}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${i && Math.abs(rt - rates[i - 1]) >= 0.005 ? '<b>' + E(rt) + '</b>' : E(rt)}</td><td class="n bal">${E(bal)}</td></tr>`;
   }).join('');
 }
 

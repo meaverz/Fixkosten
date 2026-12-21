@@ -17,6 +17,10 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 - **Fixkosten**: Alle Posten mit Name, Kategorie, Betrag, Intervall (monatlich, alle 2 Monate, vierteljährlich, alle 4 Monate, halbjährlich, jährlich), Datum der ersten Abbuchung und optionalem Enddatum.
   - *Vertrag hat ein Enddatum*: Erst mit diesem Haken erscheinen das Enddatum und das Feld *Schlussrate*. Nach dem Enddatum wird nichts mehr abgebucht. Ist die letzte Abbuchung anders hoch (z. B. die Schlussrate eines Kredits), ersetzt die Schlussrate den Betrag dieser letzten Abbuchung.
   - *Wer zahlt?*: Hauptperson allein, 50/50 geteilt oder die zweite Person zu 100 %.
+- **Betragsänderung** (Knopf auf der Seite *Fixkosten*): Ein bestehender Vertrag bekommt ab einem Datum dauerhaft einen neuen Betrag, z. B. bei einer Beitragserhöhung. Der alte Betrag bleibt für frühere Abbuchungen erhalten.
+  - Gilt die Änderung rückwirkend oder schon für das laufende Jahr, war die Monatsrate bisher zu niedrig. Die App rechnet aus, wie viel bis heute fehlt (Differenz der Jahreskosten ÷ 12 × bereits überwiesene Monate), und fragt, wie das ausgeglichen werden soll: als **einmalige Sonderzahlung** an einem Datum, **aufgeteilt auf X Monate** ab einem gewählten Monat oder gar nicht.
+  - Der Ausgleich wird nach dem Vertrag auf die Personen verteilt und erscheint in der Übersicht des jeweiligen Jahres zusätzlich zur Monatsrate.
+  - Alle Änderungen stehen in der Liste *Betragsänderungen* und lassen sich dort samt Ausgleich wieder löschen.
   - *Betrag variiert je Monat*: Für jeden Monat mit Abbuchung lässt sich ein eigener Betrag eintragen, z. B. ein höherer Heizkostenabschlag im Winter. Leere Monate nutzen den Standardbetrag.
 - **Kalender**: Alle Abbuchungen eines Monats nach Tag sortiert, mit Summe und Anteil pro Person.
 - **Einstellungen**: Namen der beiden Personen, Rundung der Monatsrate (Cent, volle Euro, 5 € oder 10 €), Sicherung herunterladen und einspielen.

@@ -79,6 +79,9 @@ label{display:block;font-size:14px;font-weight:600;color:var(--mute)}
 input,select,textarea{display:block;width:100%;margin-top:4px;font:16px Archivo,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px;min-height:44px}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:0;border-color:var(--acc)}
 input:disabled{opacity:.4}
+input[type=radio]{display:inline-block;width:20px;min-height:20px;height:20px;margin:0 10px 0 0;accent-color:var(--acc);flex:none}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:2px}legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:2px}
+.sub2{margin:-2px 0 6px 30px}
 input[type=checkbox]{display:inline-block;width:20px;min-height:20px;height:20px;margin:0 10px 0 0;accent-color:var(--acc);flex:none}
 .chk{display:flex;align-items:center;color:var(--ink);font-weight:500;min-height:44px}
 button{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -102,7 +105,7 @@ dialog form{display:grid;gap:12px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;z-index:30;max-width:92vw}
 .warnbox{border-left:4px solid var(--warn);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
 .okbox{border-left:4px solid var(--acc);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
-@media(max-width:600px){table{font-size:14px}.hide-s{display:none}}
+.show-s{display:none}@media(max-width:600px){table{font-size:14px}.hide-s{display:none}.show-s{display:block}}
 </style>
 </head>
 <body>
@@ -139,6 +142,7 @@ dialog form{display:grid;gap:12px}
      <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd></dl></div>
    </div>
    <div id="bufBox"></div>
+   <div id="compBox"></div>
   </div>
   <div class="kpis">
    <div><b id="kYear"></b><span>Fixkosten im Jahr</span></div>
@@ -173,7 +177,7 @@ dialog form{display:grid;gap:12px}
  <div class="ph"><h2>Fixkosten</h2>
   <div class="row"><select id="sort" aria-label="Sortierung" style="margin:0;width:auto">
    <option value="day">nach Abbuchungstag</option><option value="name">nach Name</option><option value="amt">nach Betrag pro Monat</option><option value="cat">nach Kategorie</option></select>
-   <button class="pri" data-add>+ Neu</button></div>
+   <button id="chgB">Betragsänderung</button><button class="pri" data-add>+ Neu</button></div>
  </div>
  <div class="card">
   <div class="scroll"><table>
@@ -183,6 +187,13 @@ dialog form{display:grid;gap:12px}
   <div id="listEmpty" class="empty" hidden>Noch nichts angelegt. Tippe auf „+ Neu“.</div>
  </div>
  <p class="note" id="listSum"></p>
+ <div class="card" id="chgCard" style="margin-top:16px" hidden>
+  <h3>Betragsänderungen</h3>
+  <div class="scroll"><table>
+   <thead><tr><th>Ab</th><th>Vertrag</th><th class="n">Betrag</th><th class="hide-s">Ausgleich</th><th></th></tr></thead>
+   <tbody id="chgList"></tbody>
+  </table></div>
+ </div>
 </section>
 
 <!-- KALENDER -->
@@ -243,6 +254,7 @@ dialog form{display:grid;gap:12px}
    <label>Betrag in €<input name="amount" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
    <label>Kategorie<input name="cat" list="cats" maxlength="30" placeholder="optional"></label>
   </div>
+  <p class="note" id="fChg" style="margin:-4px 0 0" hidden></p>
   <datalist id="cats"></datalist>
   <div class="grid g2">
    <label>Intervall<select name="interval">
@@ -269,6 +281,36 @@ dialog form{display:grid;gap:12px}
    <button type="button" class="del" id="fDel">Löschen</button>
    <button type="button" id="fCancel">Abbrechen</button>
    <button type="submit" class="pri">Speichern</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="chg">
+ <form id="cfrm" novalidate>
+  <h3 style="font-size:22px">Betragsänderung</h3>
+  <label>Vertrag<select name="item"></select></label>
+  <p class="note" id="cCur" style="margin:-4px 0 0"></p>
+  <div class="grid g2">
+   <label>Neuer Betrag in €<input name="amount" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+   <label>Gültig ab<input name="from" type="date"></label>
+  </div>
+  <p class="note" id="cHint" style="margin:-4px 0 0"></p>
+  <div id="cGap"></div>
+  <fieldset id="cOpt" hidden>
+   <legend>Fehlenden Betrag ausgleichen?</legend>
+   <label class="chk"><input type="radio" name="mode" value="once" checked>als einmalige Sonderzahlung</label>
+   <div class="sub2" data-for="once"><label>Sonderzahlung am<input name="date" type="date"></label></div>
+   <label class="chk"><input type="radio" name="mode" value="split">auf mehrere Monate aufteilen</label>
+   <div class="sub2 grid g2" data-for="split">
+    <label>Anzahl Monate<input name="months" type="number" min="1" max="60" step="1" value="3" inputmode="numeric"></label>
+    <label>Ab Monat<select name="start"></select></label>
+   </div>
+   <label class="chk"><input type="radio" name="mode" value="none">nicht ausgleichen</label>
+   <p class="note" id="cPlan" style="margin:4px 0 0"></p>
+  </fieldset>
+  <p id="cErr" class="note" style="color:var(--warn);font-weight:600;margin:0" hidden></p>
+  <div class="dlgf">
+   <button type="button" id="cCancel">Abbrechen</button>
+   <button type="submit" class="pri">Änderung speichern</button>
   </div>
  </form>
 </dialog>
@@ -303,7 +345,8 @@ function norm(d) {
     v: 1,
     settings: Object.assign({p1: 'Ich', p2: 'Partner/in', round: 0.01}, d.settings || {}),
     items: (d.items || []).filter(i => i && i.name && /^\d{4}-\d{2}-\d{2}$/.test(i.first))
-      .map(i => { const {shared, ...rest} = i; return {...rest, payer: ['p1', 'half', 'p2'].includes(i.payer) ? i.payer : shared ? 'half' : 'p1'}; }),
+      .map(i => { const {shared, ...rest} = i; return {...rest, changes: Array.isArray(i.changes) ? i.changes : [], payer: ['p1', 'half', 'p2'].includes(i.payer) ? i.payer : shared ? 'half' : 'p1'}; }),
+    comps: Array.isArray(d.comps) ? d.comps : [],
   };
 }
 function save() {
@@ -332,9 +375,20 @@ function charge(it, y, m) {
     if (last == null || abs > last) return 0;
     if (abs === last && it.final != null && it.final !== '') return +it.final;
   }
-  if (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') return +it.amounts[m];
-  return +it.amount || 0;
+  return amountFor(it, m, `${y}-${pad(m + 1)}-${pad(chargeDay(it, y, m))}`);
 }
+const pad = n => String(n).padStart(2, '0');
+const deDate = s => s ? new Date(s + 'T00:00').toLocaleDateString('de-DE', {day: '2-digit', month: '2-digit', year: 'numeric'}) : '';
+// Neueste Betragsänderung, die zum Datum (ISO) gilt, sonst null
+const changeAt = (it, date, strict) => [...(it.changes || [])].filter(c => strict ? c.from < date : c.from <= date).sort((a, b) => a.from < b.from ? -1 : 1).pop() || null;
+// Betrag einer Abbuchung im Kalendermonat m zum Datum `date` (berücksichtigt Monatsbeträge und Betragsänderungen)
+function amountFor(it, m, date) {
+  const base = (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') ? +it.amounts[m] : +it.amount || 0;
+  const c = changeAt(it, date);
+  if (!c) return base;
+  return it.variable ? Math.max(0, Math.round((base + c.amount - (+it.amount || 0)) * 100) / 100) : +c.amount;
+}
+const amountAt = (it, date, strict) => { const c = changeAt(it, date, strict); return c ? +c.amount : +it.amount || 0; };
 // Monat (y*12+m) der letzten Abbuchung bei Verträgen mit Enddatum, sonst null.
 function lastAbs(it) {
   if (!it.end) return null;
@@ -354,10 +408,10 @@ const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m 
 
 const ceilTo = (v, step) => v <= 0 ? 0 : Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
 
-function yearCalc(y) {
+function yearCalc(y, items = S.items) {
   const months = MS.map((_, m) => {
     let total = 0, shared = 0, p2only = 0;
-    for (const it of S.items) {
+    for (const it of items) {
       const a = charge(it, y, m); total += a;
       if (it.payer === 'half') shared += a; else if (it.payer === 'p2') p2only += a;
     }
@@ -399,7 +453,7 @@ function render() {
   const {p1, p2} = S.settings;
   $$('.n1').forEach(e => e.textContent = p1);
   $$('.n2').forEach(e => e.textContent = p2);
-  renderOverview(); renderList(); renderCal();
+  renderOverview(); renderList(); renderChanges(); renderCal();
 }
 
 function renderOverview() {
@@ -416,6 +470,7 @@ function renderOverview() {
   $('#bufBox').innerHTML = r.buffer > 0.004
     ? `<div class="warnbox"><b>Startpuffer ${E(r.buffer)} am 1. Januar.</b> Einige Kosten fallen früh im Jahr an, bevor genug angespart ist. Mit diesem Betrag auf dem Konto rutscht es nie ins Minus.${r.buf2 > 0.004 ? ` Davon entfallen ${E(r.buf2)} auf ${esc(st.p2)} und ${E(r.buf1)} auf ${esc(st.p1)}.` : ''} Ist der Puffer einmal da, reicht ab dann die Monatsrate.</div>`
     : `<div class="okbox">Kein Startpuffer nötig: Die Monatsrate deckt jeden Monat ab.</div>`;
+  renderComps();
   $('#kYear').textContent = E(r.total); $('#kShared').textContent = E(r.shared);
   const mx = r.months.reduce((b, x, i) => x.total > r.months[b].total ? i : b, 0);
   $('#kMax').textContent = E(r.months[mx].total); $('#kMaxL').textContent = `teuerster Monat (${MN[mx]})`;
@@ -444,7 +499,8 @@ function avgMonthly(it) {
   // Durchschnitt pro Monat über einen vollen Zyklus (12 Monate), ohne Start/Ende
   const ms = monthsOf(it);
   let s = 0;
-  ms.forEach((on, m) => { if (on) s += (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') ? +it.amounts[m] : +it.amount || 0; });
+  const t = iso(today);
+  ms.forEach((on, m) => { if (on) s += amountFor(it, m, t); });
   return s / 12;
 }
 
@@ -466,7 +522,7 @@ function renderList() {
       <td><b>${esc(it.name)}</b>${payTag(it)}${it.variable ? '<span class="tag var">variabel</span>' : ''}${it.end && it.final != null && it.final !== '' && !ended ? '<span class="tag var">Schlussrate</span>' : ''}${ended ? '<span class="tag end">beendet</span>' : future ? '<span class="tag var">ab ' + new Date(it.first).toLocaleDateString('de-DE') + '</span>' : ''}
         <span class="sub">${esc(it.cat ? it.cat + ' · ' : '')}${IV[it.interval]} ${when}${it.end && lastAbs(it) != null ? ` · letzte ${absLabel(lastAbs(it))}${it.final != null && it.final !== '' ? ' (' + E(+it.final) + ')' : ''}` : ''}</span></td>
       <td class="hide-s">${IV[it.interval]}</td>
-      <td class="n">${it.variable ? 'ca. ' : ''}${E(+it.amount || 0)}</td>
+      <td class="n">${it.variable ? 'ca. ' : ''}${E(amountAt(it, todayStr))}${(() => { const n = (it.changes || []).filter(c => c.from > todayStr).sort((a, b) => a.from < b.from ? -1 : 1)[0]; return n ? `<span class="sub">ab ${deDate(n.from)}: ${E(n.amount)}</span>` : ''; })()}</td>
       <td class="n">${E(avgMonthly(it))}</td></tr>`;
   }).join('');
   $('#listEmpty').hidden = !!items.length;
@@ -534,6 +590,9 @@ function openForm(id) {
   const po = frm.payer.options; po[0].text = `${S.settings.p1} allein`; po[1].text = `50/50 geteilt mit ${S.settings.p2}`; po[2].text = `${S.settings.p2} zahlt 100 %`;
   frm.payer.value = it.payer || 'p1'; frm.variable.checked = !!it.variable; frm.note.value = it.note || '';
   $('#fDel').hidden = !id; $('#fErr').hidden = true;
+  const ch = [...(it.changes || [])].sort((a, b) => a.from < b.from ? -1 : 1);
+  $('#fChg').hidden = !ch.length;
+  $('#fChg').textContent = ch.length ? `„Betrag“ ist der ursprüngliche Betrag. Betragsänderungen: ${ch.map(c => `ab ${deDate(c.from)} ${E(c.amount)}`).join(', ')}. Ändern oder löschen unter „Betragsänderung“.` : '';
   buildMonths(it.amounts || {});
   dlg.showModal();
 }
@@ -566,14 +625,138 @@ $('#fCancel').onclick = () => dlg.close();
 $('#fDel').onclick = () => {
   const it = S.items.find(i => i.id === editId);
   if (!it || !confirm(`„${it.name}“ wirklich löschen?`)) return;
-  S.items = S.items.filter(i => i.id !== editId); save(); dlg.close(); toast('Gelöscht');
+  S.items = S.items.filter(i => i.id !== editId); S.comps = S.comps.filter(c => c.itemId !== editId); save(); dlg.close(); toast('Gelöscht');
 };
+
+// ---------- Betragsänderung ----------
+const cfrm = $('#cfrm'), cdlg = $('#chg');
+const monthIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+// Was bis heute gefehlt hat: Monatsrate wird je Kalenderjahr berechnet. Ändern sich die Jahreskosten,
+// fehlt für jeden schon überwiesenen Monat dieses Jahres (und vergangener Jahre) die Differenz / 12.
+function shortfall(oldItems, newItems, from) {
+  const fy = parts(from).y, cy = today.getFullYear();
+  let s = 0;
+  for (let y = fy; y <= cy; y++) {
+    const done = y < cy ? 12 : today.getMonth() + 1;
+    s += (yearCalc(y, newItems).total - yearCalc(y, oldItems).total) / 12 * done;
+  }
+  return Math.round(s * 100) / 100;
+}
+const compPer = c => Math.ceil(c.total / c.months * 100 - 1e-6) / 100;
+function compText(c) {
+  if (c.mode === 'once') return `Sonderzahlung ${E(c.total)} am ${deDate(c.date)}`;
+  const s = parts(c.start + '-01'), endA = s.y * 12 + s.m + c.months - 1;
+  return `${E(compPer(c))} / Monat, ${c.months === 1 ? MN[s.m] + ' ' + s.y : `${MS[s.m]} ${s.y} bis ${MS[endA % 12]} ${Math.floor(endA / 12)}`} (gesamt ${E(c.total)})`;
+}
+function splitText(total, p2) {
+  if (!p2) return '';
+  const {p1: n1, p2: n2} = S.settings;
+  return p2 >= total - 0.005 ? ` – zahlt ${esc(n2)}` : ` – ${esc(n1)} ${E(total - p2)}, ${esc(n2)} ${E(p2)}`;
+}
+function cState() {
+  const it = S.items.find(i => i.id === cfrm.item.value);
+  if (!it) return null;
+  const amount = parseNum(cfrm.amount.value), from = cfrm.from.value;
+  const old = from ? amountAt(it, from, true) : amountAt(it, iso(today));
+  let gap = 0, newIt = null;
+  if (!isNaN(amount) && amount >= 0 && from) {
+    newIt = {...it, changes: [...(it.changes || []).filter(c => c.from !== from), {id: 'tmp', from, amount, old}]};
+    gap = shortfall(S.items, S.items.map(i => i.id === it.id ? newIt : i), from);
+  }
+  return {it, amount, from, old, gap, p2: Math.round(gap * share2(it) * 100) / 100};
+}
+function cSync() {
+  const st = cState(); if (!st) return;
+  const {it, amount, from, old, gap, p2} = st;
+  const ch = [...(it.changes || [])].sort((a, b) => a.from < b.from ? -1 : 1);
+  $('#cCur').textContent = `Aktuell ${E(amountAt(it, iso(today)))} (${IV[it.interval]})${ch.length ? ' · bisherige Änderungen: ' + ch.map(c => `ab ${deDate(c.from)} ${E(c.amount)}`).join(', ') : ''}`;
+  $('#cHint').textContent = !from || isNaN(amount) ? 'Gilt für alle Abbuchungen ab diesem Datum.'
+    : `Ab ${deDate(from)}: ${E(old)} → ${E(amount)} (${amount >= old ? '+' : '−'}${E(Math.abs(amount - old))} je Abbuchung)${it.variable ? '. Die Monatsbeträge ändern sich um dieselbe Differenz.' : '.'}`;
+  const show = gap > 0.004;
+  $('#cOpt').hidden = !show;
+  $('#cGap').innerHTML = !from || isNaN(amount) ? '' : show
+    ? `<div class="warnbox" style="margin:0">Die Monatsrate war bisher zu niedrig: Bis jetzt fehlen <b>${E(gap)}</b>${splitText(gap, p2)}.</div>`
+    : gap < -0.004 ? `<div class="okbox" style="margin:0">Bis jetzt wurde ${E(-gap)} zu viel angespart. Das bleibt als Polster auf dem Konto.</div>`
+    : `<div class="okbox" style="margin:0">Es fehlt nichts: Die Änderung wirkt sich erst auf künftige Überweisungen aus.</div>`;
+  const mode = cfrm.mode.value;
+  $$('#cOpt [data-for]').forEach(d => d.hidden = d.dataset.for !== mode);
+  if (show && mode === 'split') {
+    const n = Math.max(1, Math.min(60, parseInt(cfrm.months.value) || 1)), per = compPer({total: gap, months: n});
+    $('#cPlan').innerHTML = `Zusätzlich ${n} × <b>${E(per)}</b> zur Monatsrate${splitText(per, Math.round(per * share2(it) * 100) / 100)}.`;
+  } else $('#cPlan').textContent = '';
+}
+['input', 'change'].forEach(ev => cfrm.addEventListener(ev, cSync));
+$('#chgB').onclick = () => {
+  if (!S.items.length) return toast('Lege zuerst Fixkosten an');
+  cfrm.reset();
+  cfrm.item.innerHTML = [...S.items].sort((a, b) => a.name.localeCompare(b.name)).map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('');
+  cfrm.from.value = iso(today); cfrm.date.value = iso(today);
+  cfrm.start.innerHTML = Array.from({length: 25}, (_, k) => { const d = new Date(today.getFullYear(), today.getMonth() + k, 1); return `<option value="${monthIso(d)}">${MN[d.getMonth()]} ${d.getFullYear()}</option>`; }).join('');
+  cfrm.start.selectedIndex = 1;
+  $('#cErr').hidden = true; cSync(); cdlg.showModal();
+};
+$('#cCancel').onclick = () => cdlg.close();
+cfrm.addEventListener('submit', e => {
+  e.preventDefault();
+  const err = m => { $('#cErr').textContent = m; $('#cErr').hidden = false; };
+  const st = cState();
+  if (!st) return err('Bitte einen Vertrag wählen.');
+  if (isNaN(st.amount) || st.amount < 0) return err('Bitte einen gültigen neuen Betrag eingeben.');
+  if (!st.from) return err('Bitte angeben, ab wann der neue Betrag gilt.');
+  if (Math.abs(st.amount - st.old) < 0.005) return err('Der neue Betrag ist gleich dem bisherigen.');
+  const {it, gap, p2} = st, mode = gap > 0.004 ? cfrm.mode.value : 'none';
+  let comp = null;
+  if (mode === 'once') {
+    if (!cfrm.date.value) return err('Bitte das Datum der Sonderzahlung angeben.');
+    comp = {mode, date: cfrm.date.value};
+  } else if (mode === 'split') {
+    const n = parseInt(cfrm.months.value);
+    if (!(n >= 1 && n <= 60)) return err('Bitte 1 bis 60 Monate angeben.');
+    if (!cfrm.start.value) return err('Bitte den ersten Monat angeben.');
+    comp = {mode, months: n, start: cfrm.start.value};
+  }
+  // Änderung am selben Datum ersetzt die alte (samt Ausgleich)
+  const same = (it.changes || []).find(c => c.from === st.from);
+  if (same) S.comps = S.comps.filter(c => c.changeId !== same.id);
+  const ch = {id: uid(), from: st.from, amount: Math.round(st.amount * 100) / 100, old: st.old};
+  it.changes = [...(it.changes || []).filter(c => c.from !== st.from), ch];
+  if (comp) S.comps.push({id: uid(), itemId: it.id, changeId: ch.id, name: it.name, total: gap, p2, ...comp});
+  save(); cdlg.close(); toast('Betragsänderung gespeichert');
+});
+
+function renderChanges() {
+  const rows = S.items.flatMap(it => (it.changes || []).map(c => ({it, c}))).sort((a, b) => a.c.from < b.c.from ? 1 : -1);
+  $('#chgCard').hidden = !rows.length;
+  $('#chgList').innerHTML = rows.map(({it, c}) => {
+    const comp = S.comps.find(x => x.changeId === c.id);
+    return `<tr><td>${deDate(c.from)}</td><td>${esc(it.name)}<span class="sub show-s">${comp ? compText(comp) : 'kein Ausgleich'}</span></td>
+      <td class="n">${E(c.old ?? 0)} → <b>${E(c.amount)}</b></td><td class="hide-s note">${comp ? compText(comp) : '–'}</td>
+      <td class="n"><button class="sm" data-delchg="${it.id}|${c.id}">Löschen</button></td></tr>`;
+  }).join('');
+}
+function renderComps() {
+  const list = S.comps.map(c => {
+    let inYear;
+    if (c.mode === 'once') inYear = parts(c.date).y === year ? c.total : 0;
+    else { const s = parts(c.start + '-01'), a = s.y * 12 + s.m; inYear = 0; for (let k = 0; k < c.months; k++) if (Math.floor((a + k) / 12) === year) inYear += compPer(c); }
+    return {c, inYear};
+  }).filter(x => x.inYear > 0);
+  $('#compBox').innerHTML = list.length ? `<div class="warnbox"><b>Ausgleich für Betragsänderungen ${year}</b> – zusätzlich zur Monatsrate:<ul style="margin:6px 0 0;padding-left:20px">${list.map(({c}) => {
+    const amt = c.mode === 'once' ? c.total : compPer(c), p2 = Math.round(amt * (c.total ? c.p2 / c.total : 0) * 100) / 100;
+    return `<li>${esc(c.name)}: ${compText(c)}${splitText(amt, p2)}</li>`;
+  }).join('')}</ul></div>` : '';
+}
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],tr.click');
+  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],tr.click');
   if (!t) return;
-  if (t.matches('[data-add]')) openForm();
+  if (t.dataset.delchg) {
+    const [iid, cid] = t.dataset.delchg.split('|'), it = S.items.find(i => i.id === iid);
+    if (!it || !confirm(`Betragsänderung für „${it.name}“ samt Ausgleich löschen?`)) return;
+    it.changes = it.changes.filter(c => c.id !== cid); S.comps = S.comps.filter(c => c.changeId !== cid);
+    save(); toast('Betragsänderung gelöscht');
+  } else if (t.matches('[data-add]')) openForm();
   else if (t.matches('[data-demo]')) demo();
   else if (t.dataset.yr) { year += +t.dataset.yr; renderOverview(); }
   else if (t.dataset.mo) { calM += +t.dataset.mo; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(); }

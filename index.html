@@ -251,7 +251,12 @@ dialog form{display:grid;gap:12px}
    <label>Erste Abbuchung<input name="first" type="date" required></label>
   </div>
   <p class="note" style="margin:-4px 0 0" id="fHint"></p>
-  <label>Läuft bis (optional)<input name="end" type="date"></label>
+  <label class="chk"><input type="checkbox" name="hasEnd">Vertrag hat ein Enddatum</label>
+  <div id="endBox" class="grid g2" hidden>
+   <label>Letzte Abbuchung bis<input name="end" type="date"></label>
+   <label>Schlussrate in € (optional)<input name="final" inputmode="decimal" autocomplete="off" placeholder="wie sonst"></label>
+   <p class="note" id="endHint" style="margin:-4px 0 0;grid-column:1/-1"></p>
+  </div>
   <label class="chk"><input type="checkbox" name="shared">50/50 geteilt mit <span class="n2" style="margin-left:4px"></span></label>
   <label class="chk"><input type="checkbox" name="variable">Betrag variiert je Monat</label>
   <div id="varBox" hidden>
@@ -322,12 +327,23 @@ function charge(it, y, m) {
   const f = parts(it.first), abs = y * 12 + m, fa = f.y * 12 + f.m;
   if (abs < fa || (abs - fa) % it.interval) return 0;
   if (it.end) {
-    const e = parts(it.end), day = Math.min(f.d, dim(y, m));
-    if (abs > e.y * 12 + e.m || (abs === e.y * 12 + e.m && day > e.d)) return 0;
+    const last = lastAbs(it);
+    if (last == null || abs > last) return 0;
+    if (abs === last && it.final != null && it.final !== '') return +it.final;
   }
   if (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') return +it.amounts[m];
   return +it.amount || 0;
 }
+// Monat (y*12+m) der letzten Abbuchung bei Verträgen mit Enddatum, sonst null.
+function lastAbs(it) {
+  if (!it.end) return null;
+  const f = parts(it.first), e = parts(it.end), fa = f.y * 12 + f.m, ea = e.y * 12 + e.m;
+  if (ea < fa) return null;
+  let last = fa + Math.floor((ea - fa) / it.interval) * it.interval;
+  if (last === ea && Math.min(f.d, dim(e.y, e.m)) > e.d) last -= it.interval;
+  return last < fa ? null : last;
+}
+const absLabel = a => `${MN[a % 12]} ${Math.floor(a / 12)}`;
 const chargeDay = (it, y, m) => Math.min(parts(it.first).d, dim(y, m));
 // In welchen Kalendermonaten bucht der Posten grundsätzlich ab (ohne Start/Ende)?
 const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m - f.m) % it.interval + it.interval) % it.interval === 0); };
@@ -440,8 +456,8 @@ function renderList() {
     const f = parts(it.first), ended = it.end && it.end < todayStr, future = it.first > todayStr;
     const when = it.interval === 1 ? `am ${f.d}.` : `am ${f.d}. ${monthsOf(it).map((on, m) => on ? MS[m] : '').filter(Boolean).join(', ')}`;
     return `<tr class="click" tabindex="0" data-id="${it.id}">
-      <td><b>${esc(it.name)}</b>${it.shared ? '<span class="tag sh">50/50</span>' : ''}${it.variable ? '<span class="tag var">variabel</span>' : ''}${ended ? '<span class="tag end">beendet</span>' : future ? '<span class="tag var">ab ' + new Date(it.first).toLocaleDateString('de-DE') + '</span>' : ''}
-        <span class="sub">${esc(it.cat ? it.cat + ' · ' : '')}${IV[it.interval]} ${when}</span></td>
+      <td><b>${esc(it.name)}</b>${it.shared ? '<span class="tag sh">50/50</span>' : ''}${it.variable ? '<span class="tag var">variabel</span>' : ''}${it.end && it.final != null && it.final !== '' && !ended ? '<span class="tag var">Schlussrate</span>' : ''}${ended ? '<span class="tag end">beendet</span>' : future ? '<span class="tag var">ab ' + new Date(it.first).toLocaleDateString('de-DE') + '</span>' : ''}
+        <span class="sub">${esc(it.cat ? it.cat + ' · ' : '')}${IV[it.interval]} ${when}${it.end && lastAbs(it) != null ? ` · letzte ${absLabel(lastAbs(it))}${it.final != null && it.final !== '' ? ' (' + E(+it.final) + ')' : ''}` : ''}</span></td>
       <td class="hide-s">${IV[it.interval]}</td>
       <td class="n">${it.variable ? 'ca. ' : ''}${E(+it.amount || 0)}</td>
       <td class="n">${E(avgMonthly(it))}</td></tr>`;
@@ -485,6 +501,11 @@ function buildMonths(amounts = {}) {
 function syncForm() {
   const iv = +frm.interval.value, first = frm.first.value;
   $('#varBox').hidden = !frm.variable.checked;
+  $('#endBox').hidden = !frm.hasEnd.checked;
+  const la = first && frm.end.value ? lastAbs({first, end: frm.end.value, interval: iv}) : null;
+  $('#endHint').textContent = !frm.end.value ? 'Die Schlussrate ersetzt den Betrag der letzten Abbuchung.'
+    : la == null ? 'Vor diesem Datum gibt es keine Abbuchung.'
+    : `Letzte Abbuchung: ${absLabel(la)}${frm.final.value.trim() ? ' mit ' + E(parseNum(frm.final.value) || 0) : ''}.`;
   const def = parseNum(frm.amount.value);
   if (first) {
     const tmp = {first, interval: iv}, ms = monthsOf(tmp);
@@ -493,7 +514,7 @@ function syncForm() {
     $('#fHint').textContent = iv === 1 ? `Abbuchung jeden Monat am ${f.d}.` : `Abbuchung am ${f.d}. im ${ms.map((on, m) => on ? MN[m] : '').filter(Boolean).join(', ')}.`;
   } else $('#fHint').textContent = 'Der Tag bestimmt den Abbuchungstag, der Monat den Rhythmus.';
 }
-['interval', 'first', 'variable', 'amount'].forEach(n => frm[n].addEventListener('input', syncForm));
+['interval', 'first', 'variable', 'amount', 'hasEnd', 'end', 'final'].forEach(n => frm[n].addEventListener('input', syncForm));
 frm.interval.addEventListener('change', syncForm);
 
 function openForm(id) {
@@ -502,6 +523,7 @@ function openForm(id) {
   $('#dlgT').textContent = id ? 'Fixkosten bearbeiten' : 'Neue Fixkosten';
   frm.name.value = it.name || ''; frm.amount.value = fmtNum(it.amount); frm.cat.value = it.cat || '';
   frm.interval.value = it.interval; frm.first.value = it.first; frm.end.value = it.end || '';
+  frm.hasEnd.checked = !!it.end; frm.final.value = it.end ? fmtNum(it.final === '' ? null : it.final) : '';
   frm.shared.checked = !!it.shared; frm.variable.checked = !!it.variable; frm.note.value = it.note || '';
   $('#fDel').hidden = !id; $('#fErr').hidden = true;
   buildMonths(it.amounts || {});
@@ -519,10 +541,13 @@ frm.addEventListener('submit', e => {
   if (variable && isNaN(amount) && !Object.keys(amounts).length) return err('Bitte einen Standardbetrag oder Monatsbeträge eingeben.');
   if (variable && bad) return err('Ein Monatsbetrag ist ungültig.');
   if (!frm.first.value) return err('Bitte das Datum der ersten Abbuchung angeben.');
-  if (frm.end.value && frm.end.value < frm.first.value) return err('„Läuft bis“ liegt vor der ersten Abbuchung.');
+  const hasEnd = frm.hasEnd.checked, fin = frm.final.value.trim() ? parseNum(frm.final.value) : null;
+  if (hasEnd && !frm.end.value) return err('Bitte das Enddatum angeben oder den Haken entfernen.');
+  if (hasEnd && frm.end.value < frm.first.value) return err('Das Enddatum liegt vor der ersten Abbuchung.');
+  if (hasEnd && fin != null && (isNaN(fin) || fin < 0)) return err('Die Schlussrate ist ungültig.');
   const it = {
     id: editId || uid(), name, cat: frm.cat.value.trim(), amount: isNaN(amount) ? 0 : Math.round(amount * 100) / 100,
-    interval: +frm.interval.value, first: frm.first.value, end: frm.end.value, shared: frm.shared.checked,
+    interval: +frm.interval.value, first: frm.first.value, end: hasEnd ? frm.end.value : '', final: hasEnd && fin != null ? Math.round(fin * 100) / 100 : '', shared: frm.shared.checked,
     variable, amounts: variable ? amounts : {}, note: frm.note.value.trim(),
   };
   const i = S.items.findIndex(x => x.id === it.id);

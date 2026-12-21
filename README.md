@@ -15,6 +15,7 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
   - Diagramm der Abbuchungen je Monat mit der Monatsrate als Linie, die nächsten Abbuchungen und der Monatsverlauf des Kontos.
   - Mit den Pfeilen wechselst du das Jahr.
 - **Fixkosten**: Alle Posten mit Name, Kategorie, Betrag, Intervall (monatlich, alle 2 Monate, vierteljährlich, alle 4 Monate, halbjährlich, jährlich), Datum der ersten Abbuchung und optionalem Enddatum.
+  - *Vertrag hat ein Enddatum*: Erst mit diesem Haken erscheinen das Enddatum und das Feld *Schlussrate*. Nach dem Enddatum wird nichts mehr abgebucht. Ist die letzte Abbuchung anders hoch (z. B. die Schlussrate eines Kredits), ersetzt die Schlussrate den Betrag dieser letzten Abbuchung.
   - *50/50 geteilt*: Der Posten wird zur Hälfte der zweiten Person zugerechnet.
   - *Betrag variiert je Monat*: Für jeden Monat mit Abbuchung lässt sich ein eigener Betrag eintragen, z. B. ein höherer Heizkostenabschlag im Winter. Leere Monate nutzen den Standardbetrag.
 - **Kalender**: Alle Abbuchungen eines Monats nach Tag sortiert, mit Summe und Anteil pro Person.

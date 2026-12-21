@@ -20,7 +20,8 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 - **Betragsänderung** (Knopf auf der Seite *Fixkosten*): Ein bestehender Vertrag bekommt ab einem Datum dauerhaft einen neuen Betrag, z. B. bei einer Beitragserhöhung. Der alte Betrag bleibt für frühere Abbuchungen erhalten.
   - Gilt die Änderung rückwirkend oder schon für das laufende Jahr, war die Monatsrate bisher zu niedrig. Die App rechnet aus, wie viel bis heute fehlt (Differenz der Jahreskosten ÷ 12 × bereits überwiesene Monate), und fragt, wie das ausgeglichen werden soll: als **einmalige Sonderzahlung** an einem Datum, **aufgeteilt auf X Monate** ab einem gewählten Monat oder gar nicht.
   - Der Ausgleich wird nach dem Vertrag auf die Personen verteilt und erscheint in der Übersicht des jeweiligen Jahres zusätzlich zur Monatsrate.
-  - Alle Änderungen stehen in der Liste *Betragsänderungen* und lassen sich dort samt Ausgleich wieder löschen.
+  - Offene Änderungen stehen in der Liste *Betragsänderungen* und lassen sich dort samt Ausgleich wieder löschen.
+  - Zum 1. Januar des Folgejahres wird eine Änderung automatisch in den *Betrag* des Vertrags übernommen und verschwindet aus der Liste. Bei Verträgen mit Monatsbeträgen ändern sich diese um dieselbe Differenz. Der alte Betrag bleibt im Hintergrund gespeichert, damit Vorjahre weiter richtig gerechnet werden. Ein noch laufender Ausgleich bleibt in der Liste, bis er abgeschlossen ist.
   - *Betrag variiert je Monat*: Für jeden Monat mit Abbuchung lässt sich ein eigener Betrag eintragen, z. B. ein höherer Heizkostenabschlag im Winter. Leere Monate nutzen den Standardbetrag.
 - **Kalender**: Alle Abbuchungen eines Monats nach Tag sortiert, mit Summe und Anteil pro Person.
 - **Einstellungen**: Namen der beiden Personen, Rundung der Monatsrate (Cent, volle Euro, 5 € oder 10 €), Sicherung herunterladen und einspielen.

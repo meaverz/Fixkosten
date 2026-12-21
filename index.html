@@ -192,6 +192,7 @@ dialog form{display:grid;gap:12px}
   <div class="scroll"><table>
    <thead><tr><th>Ab</th><th>Vertrag</th><th class="n">Betrag</th><th class="hide-s">Ausgleich</th><th></th></tr></thead>
    <tbody id="chgList"></tbody>
+   <tbody id="chgOrph"></tbody>
   </table></div>
  </div>
 </section>
@@ -330,6 +331,7 @@ const today = new Date();
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
 let S = load();
+if (S.merged) { delete S.merged; localStorage.setItem(KEY, JSON.stringify(S)); }
 let year = today.getFullYear();
 let calY = today.getFullYear(), calM = today.getMonth();
 
@@ -341,13 +343,29 @@ function load() {
   return norm({});
 }
 function norm(d) {
-  return {
+  const out = {
     v: 1,
     settings: Object.assign({p1: 'Ich', p2: 'Partner/in', round: 0.01}, d.settings || {}),
     items: (d.items || []).filter(i => i && i.name && /^\d{4}-\d{2}-\d{2}$/.test(i.first))
       .map(i => { const {shared, ...rest} = i; return {...rest, changes: Array.isArray(i.changes) ? i.changes : [], payer: ['p1', 'half', 'p2'].includes(i.payer) ? i.payer : shared ? 'half' : 'p1'}; }),
     comps: Array.isArray(d.comps) ? d.comps : [],
   };
+  // Betragsänderungen, die spätestens zum 1. Januar des laufenden Jahres gelten, in den Betrag übernehmen.
+  // Der alte Betrag bleibt in `history`, damit Vorjahre richtig gerechnet werden.
+  const cut = `${new Date().getFullYear()}-01-01`;
+  for (const it of out.items) {
+    it.history = Array.isArray(it.history) ? it.history : [];
+    const due = it.changes.filter(c => c.from <= cut).sort((a, b) => a.from < b.from ? -1 : 1);
+    for (const c of due) {
+      const delta = +c.amount - (+it.amount || 0);
+      it.history.push({until: c.from, amount: +it.amount || 0});
+      if (it.variable && it.amounts) for (const m in it.amounts) if (it.amounts[m] !== '' && it.amounts[m] != null) it.amounts[m] = Math.max(0, Math.round((+it.amounts[m] + delta) * 100) / 100);
+      it.amount = +c.amount;
+      out.merged = true;
+    }
+    if (due.length) it.changes = it.changes.filter(c => !due.includes(c));
+  }
+  return out;
 }
 function save() {
   localStorage.setItem(KEY, JSON.stringify(S));
@@ -384,11 +402,18 @@ const changeAt = (it, date, strict) => [...(it.changes || [])].filter(c => stric
 // Betrag einer Abbuchung im Kalendermonat m zum Datum `date` (berücksichtigt Monatsbeträge und Betragsänderungen)
 function amountFor(it, m, date) {
   const base = (it.variable && it.amounts && it.amounts[m] != null && it.amounts[m] !== '') ? +it.amounts[m] : +it.amount || 0;
+  // vor einer übernommenen Änderung galt der alte Betrag
+  const h = (it.history || []).filter(x => date < x.until).sort((a, b) => a.until < b.until ? -1 : 1)[0];
+  if (h) return it.variable ? Math.max(0, Math.round((base + h.amount - (+it.amount || 0)) * 100) / 100) : +h.amount;
   const c = changeAt(it, date);
   if (!c) return base;
   return it.variable ? Math.max(0, Math.round((base + c.amount - (+it.amount || 0)) * 100) / 100) : +c.amount;
 }
-const amountAt = (it, date, strict) => { const c = changeAt(it, date, strict); return c ? +c.amount : +it.amount || 0; };
+const amountAt = (it, date, strict) => {
+  const h = (it.history || []).filter(x => strict ? date <= x.until : date < x.until).sort((a, b) => a.until < b.until ? -1 : 1)[0];
+  if (h) return +h.amount;
+  const c = changeAt(it, date, strict); return c ? +c.amount : +it.amount || 0;
+};
 // Monat (y*12+m) der letzten Abbuchung bei Verträgen mit Enddatum, sonst null.
 function lastAbs(it) {
   if (!it.end) return null;
@@ -592,7 +617,7 @@ function openForm(id) {
   $('#fDel').hidden = !id; $('#fErr').hidden = true;
   const ch = [...(it.changes || [])].sort((a, b) => a.from < b.from ? -1 : 1);
   $('#fChg').hidden = !ch.length;
-  $('#fChg').textContent = ch.length ? `„Betrag“ ist der ursprüngliche Betrag. Betragsänderungen: ${ch.map(c => `ab ${deDate(c.from)} ${E(c.amount)}`).join(', ')}. Ändern oder löschen unter „Betragsänderung“.` : '';
+  $('#fChg').textContent = ch.length ? `Offene Betragsänderungen: ${ch.map(c => `ab ${deDate(c.from)} ${E(c.amount)}`).join(', ')}. Sie werden zum 1. Januar des Folgejahres automatisch in den Betrag übernommen. Löschen unter „Betragsänderungen“.` : '';
   buildMonths(it.amounts || {});
   dlg.showModal();
 }
@@ -724,9 +749,19 @@ cfrm.addEventListener('submit', e => {
   save(); cdlg.close(); toast('Betragsänderung gespeichert');
 });
 
+function compEnd(c) {
+  if (c.mode === 'once') return c.date.slice(0, 7);
+  const s = parts(c.start + '-01'), a = s.y * 12 + s.m + c.months - 1;
+  return `${Math.floor(a / 12)}-${pad(a % 12 + 1)}`;
+}
 function renderChanges() {
   const rows = S.items.flatMap(it => (it.changes || []).map(c => ({it, c}))).sort((a, b) => a.c.from < b.c.from ? 1 : -1);
-  $('#chgCard').hidden = !rows.length;
+  // Ausgleich, dessen Änderung schon in den Betrag übernommen wurde und der noch läuft
+  const ids = new Set(rows.map(x => x.c.id)), cur = monthIso(today);
+  const orphans = S.comps.filter(c => !ids.has(c.changeId) && compEnd(c) >= cur);
+  $('#chgCard').hidden = !rows.length && !orphans.length;
+  $('#chgOrph').innerHTML = orphans.map(c => `<tr><td>–</td><td>${esc(c.name)}<span class="sub">Änderung bereits in den Betrag übernommen</span><span class="sub show-s">${compText(c)}</span></td>
+      <td class="n">–</td><td class="hide-s note">${compText(c)}</td><td class="n"><button class="sm" data-delcomp="${c.id}">Löschen</button></td></tr>`).join('');
   $('#chgList').innerHTML = rows.map(({it, c}) => {
     const comp = S.comps.find(x => x.changeId === c.id);
     return `<tr><td>${deDate(c.from)}</td><td>${esc(it.name)}<span class="sub show-s">${comp ? compText(comp) : 'kein Ausgleich'}</span></td>
@@ -749,9 +784,12 @@ function renderComps() {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],tr.click');
+  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],[data-delcomp],tr.click');
   if (!t) return;
-  if (t.dataset.delchg) {
+  if (t.dataset.delcomp) {
+    if (!confirm('Diesen Ausgleich löschen?')) return;
+    S.comps = S.comps.filter(c => c.id !== t.dataset.delcomp); save(); toast('Ausgleich gelöscht');
+  } else if (t.dataset.delchg) {
     const [iid, cid] = t.dataset.delchg.split('|'), it = S.items.find(i => i.id === iid);
     if (!it || !confirm(`Betragsänderung für „${it.name}“ samt Ausgleich löschen?`)) return;
     it.changes = it.changes.filter(c => c.id !== cid); S.comps = S.comps.filter(c => c.changeId !== cid);

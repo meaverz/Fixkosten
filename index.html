@@ -103,8 +103,6 @@ dialog{border:1px solid var(--line);border-top:5px solid var(--acc);border-radiu
 dialog::backdrop{background:rgb(0 0 0/.5)}
 dialog form{display:grid;gap:12px}
 .dlgf{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}.dlgf .del{margin-right:auto}
-.up li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.up li:last-child{border-bottom:0}
-.up{list-style:none;margin:0;padding:0}.up .d{color:var(--mute);font-variant-numeric:tabular-nums;width:5.5em;flex:none}.up .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.up .nm{flex:1}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;z-index:30;max-width:92vw}
 .warnbox{border-left:4px solid var(--warn);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
 .okbox{border-left:4px solid var(--acc);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
@@ -152,18 +150,12 @@ dialog form{display:grid;gap:12px}
    <div><b id="kShared"></b><span>davon geteilt</span></div>
    <div><b id="kMax"></b><span id="kMaxL">teuerster Monat</span></div>
   </div>
-  <div class="cols">
-   <div class="card">
+  <div class="card">
     <h3>Abbuchungen je Monat</h3>
     <div class="chart" id="chart"></div>
     <div class="mlbl" id="chartL"></div>
     <div class="legend"><span><b style="background:var(--acc)"></b>nur <span class="n1"></span></span><span><b style="background:var(--p2)"></b>geteilt</span><span><b style="background:repeating-linear-gradient(45deg,var(--p2) 0 2px,transparent 2px 4px);border:1px solid var(--p2)"></b>nur <span class="n2"></span></span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
    </div>
-   <div class="card">
-    <h3>Nächste Abbuchungen</h3>
-    <ul class="up" id="upcoming"></ul>
-   </div>
-  </div>
   <div class="card">
    <h3>Monatsverlauf des Kontos</h3>
    <p class="note" style="margin-top:-6px">Annahme: Die Monatsrate geht zum Monatsanfang ein, Startstand am 1. Januar ist der empfohlene Puffer.</p>
@@ -492,20 +484,6 @@ function yearCalc(y, items = S.items) {
     adjust: r2(a.rate + b.rate - (a.base + b.base)), adj1: r2(a.rate - a.base), adj2: r2(b.rate - b.base)};
 }
 
-function upcoming(days = 45) {
-  const out = [], end = new Date(today); end.setDate(end.getDate() + days);
-  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  for (let k = 0; k < 3; k++) {
-    const y = today.getFullYear() + Math.floor((today.getMonth() + k) / 12), m = (today.getMonth() + k) % 12;
-    for (const it of S.items) {
-      const a = charge(it, y, m); if (!a) continue;
-      const d = new Date(y, m, chargeDay(it, y, m));
-      if (d >= t0 && d <= end) out.push({d, it, a});
-    }
-  }
-  return out.sort((a, b) => a.d - b.d || a.it.name.localeCompare(b.it.name));
-}
-
 // ---------- Darstellung ----------
 function render() {
   const {p1, p2} = S.settings;
@@ -557,11 +535,6 @@ function renderOverview() {
     const cur = year === today.getFullYear() && i === today.getMonth();
     return `<tr class="${bal < 0.005 && x.total > 0 && r.buffer > 0 ? 'low' : ''}${cur ? ' cur' : ''}"><td>${MN[i]}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${E(r.rate)}</td><td class="n bal">${E(bal)}</td></tr>`;
   }).join('');
-  // Nächste Abbuchungen
-  const up = upcoming();
-  $('#upcoming').innerHTML = up.length ? up.slice(0, 12).map(u =>
-    `<li><span class="d">${u.d.toLocaleDateString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit'})}</span><span class="nm">${esc(u.it.name)}${payTag(u.it)}</span><span class="a">${E(u.a)}</span></li>`
-  ).join('') : '<li class="empty">In den nächsten 45 Tagen keine Abbuchungen.</li>';
 }
 
 function avgMonthly(it) {

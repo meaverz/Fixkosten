@@ -58,12 +58,12 @@ dl.sum dt:last-of-type,dl.sum dd:last-of-type{border-bottom:0}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpis div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .kpis b{display:block;font-size:clamp(20px,2.4vw,26px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}.kpis span{font-size:13px;color:var(--mute)}
-.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:180px;position:relative;margin:14px 0 4px;border-bottom:1px solid var(--line)}
+.chart{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:180px;position:relative;margin:14px 0 4px;border-bottom:1px solid var(--line)}
 .chart .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
 .chart .col i{display:block;border-radius:3px 3px 0 0}.chart .col i.sh{background:var(--p2)}.chart .col i.p2o{background:repeating-linear-gradient(45deg,var(--p2) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--p2)}.chart .col i.ow{background:var(--acc)}
 .chart .rate{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);pointer-events:none}
 .chart .rate span{position:absolute;right:0;top:-22px;font-size:12px;font-weight:700;background:var(--bg);padding:0 4px}
-.mlbl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:12px;color:var(--mute);text-align:center}
+.mlbl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;font-size:11px;line-height:1.2;color:var(--mute);text-align:center}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}.legend b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{white-space:normal;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:700;border-bottom:1px solid var(--line);padding:9px 8px}
@@ -106,7 +106,7 @@ dialog form{display:grid;gap:12px}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;z-index:30;max-width:92vw}
 .warnbox{border-left:4px solid var(--warn);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
 .okbox{border-left:4px solid var(--acc);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
-.show-s{display:none}@media(max-width:600px){table{font-size:14px}.hide-s{display:none}.show-s{display:block}}
+.mlbl small{display:block;font-size:10px}.show-s{display:none}@media(max-width:700px){.mlbl .odd{visibility:hidden}}@media(max-width:600px){table{font-size:14px}.hide-s{display:none}.show-s{display:block}}
 </style>
 </head>
 <body>
@@ -123,9 +123,7 @@ dialog form{display:grid;gap:12px}
 <main class="wrap">
 <!-- ÜBERSICHT -->
 <section data-v="uebersicht">
- <div class="ph"><h2>Übersicht</h2>
-  <div class="yr"><button class="sm" data-yr="-1" aria-label="Vorjahr">‹</button><b id="yrL"></b><button class="sm" data-yr="1" aria-label="Folgejahr">›</button></div>
- </div>
+ <div class="ph"><h2>Übersicht</h2></div>
  <div id="ovEmpty" class="card" hidden>
   <h3>Noch keine Fixkosten</h3>
   <p class="note">Lege deine erste Fixkosten-Position an oder lade Beispieldaten, um dir die App anzusehen.</p>
@@ -138,27 +136,27 @@ dialog form{display:grid;gap:12px}
    <div class="note" id="rateNote"></div>
    <div class="persons">
     <div class="p1"><div class="lbl" id="p1L"></div><button type="button" class="v" id="p1V" data-so="1" title="Dauerauftrag anzeigen"></button><div class="so" id="so1"></div>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Pufferanpassung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Rücklagenanpassung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
     <div class="p2"><div class="lbl" id="p2L"></div><button type="button" class="v" id="p2V" data-so="2" title="Dauerauftrag anzeigen"></button><div class="so" id="so2"></div>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Pufferanpassung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Rücklagenanpassung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
    </div>
    <div id="bufBox"></div>
    <div id="compBox"></div>
   </div>
   <div class="kpis">
-   <div><b id="kYear"></b><span>Fixkosten im Jahr</span></div>
+   <div><b id="kYear"></b><span>Fixkosten in den nächsten 12 Monaten</span></div>
    <div><b id="kShared"></b><span>davon geteilt</span></div>
    <div><b id="kMax"></b><span id="kMaxL">teuerster Monat</span></div>
   </div>
   <div class="card">
-    <h3>Abbuchungen je Monat</h3>
-    <div class="chart" id="chart"></div>
-    <div class="mlbl" id="chartL"></div>
-    <div class="legend"><span><b style="background:var(--acc)"></b>nur <span class="n1"></span></span><span><b style="background:var(--p2)"></b>geteilt</span><span><b style="background:repeating-linear-gradient(45deg,var(--p2) 0 2px,transparent 2px 4px);border:1px solid var(--p2)"></b>nur <span class="n2"></span></span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
-   </div>
+   <h3 id="chartT">Abbuchungen</h3>
+   <div class="chart" id="chart"></div>
+   <div class="mlbl" id="chartL"></div>
+   <div class="legend"><span><b style="background:var(--acc)"></b>nur <span class="n1"></span></span><span><b style="background:var(--p2)"></b>geteilt</span><span><b style="background:repeating-linear-gradient(45deg,var(--p2) 0 2px,transparent 2px 4px);border:1px solid var(--p2)"></b>nur <span class="n2"></span></span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
+  </div>
   <div class="card">
-   <h3>Monatsverlauf des Kontos</h3>
-   <p class="note" style="margin-top:-6px">Annahme: Die Monatsrate geht zum Monatsanfang ein, Startstand am 1. Januar ist der empfohlene Puffer.</p>
+   <h3>Voraussichtlicher Kontoverlauf</h3>
+   <p class="note" style="margin-top:-6px" id="tblNote"></p>
    <div class="scroll"><table>
     <thead><tr><th>Monat</th><th class="n">Abbuchungen</th><th class="n hide-s">davon geteilt</th><th class="n hide-s">Einzahlung</th><th class="n">Stand am Monatsende</th></tr></thead>
     <tbody id="mTbl"></tbody>
@@ -340,7 +338,6 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 
 let S = load();
 if (S.merged) { delete S.merged; localStorage.setItem(KEY, JSON.stringify(S)); }
-let year = today.getFullYear();
 let calY = today.getFullYear(), calM = today.getMonth();
 
 function load() {
@@ -441,6 +438,21 @@ const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m 
 
 const ceilTo = (v, step) => v <= 0 ? 0 : Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
 
+const H = 24;
+const curAbs = () => today.getFullYear() * 12 + today.getMonth();
+const absName = (a, short) => `${(short ? MS : MN)[a % 12]} ${Math.floor(a / 12)}`;
+// Abbuchungen eines Monats (absolut: Jahr * 12 + Monat), aufgeteilt nach Personen
+function monthRow(items, a) {
+  const y = Math.floor(a / 12), m = a % 12;
+  let total = 0, shared = 0, p2only = 0;
+  for (const it of items) {
+    const v = charge(it, y, m); total += v;
+    if (it.payer === 'half') shared += v; else if (it.payer === 'p2') p2only += v;
+  }
+  const own = total - shared - p2only;
+  return {a, total, shared, p2only, own, d1: own + shared / 2, d2: shared / 2 + p2only};
+}
+
 // Abbuchungen eines Jahres je Monat, aufgeteilt nach Personen
 function monthsOfYear(y, items) {
   return MS.map((_, m) => {
@@ -460,7 +472,6 @@ function bufferOf(ds, rate) {
   return Math.round(-min * 100) / 100;
 }
 const r2 = v => Math.round(v * 100) / 100;
-
 // Monatsrate je Person: Jahreskosten ÷ 12 plus die Veränderung des Puffers, sodass der Kontostand
 // Ende Dezember genau dem Betrag entspricht, der im Januar des Folgejahres fehlen würde.
 function yearCalc(y, items = S.items) {
@@ -484,6 +495,27 @@ function yearCalc(y, items = S.items) {
     adjust: r2(a.rate + b.rate - (a.base + b.base)), adj1: r2(a.rate - a.base), adj2: r2(b.rate - b.base)};
 }
 
+
+// Eine Monatsrate für die absehbare Zukunft: Intern wird jedes Kalenderjahr sauber durchgerechnet
+// (Rate deckt das Jahr, Ende Dezember ist der Puffer für den nächsten Januar da). Angezeigt wird je Person
+// der höhere Wert aus laufendem und folgendem Jahr. Damit reicht der Betrag sicher für beide Jahre;
+// steigt etwas im nächsten Jahr, wird schon jetzt mehr angespart.
+function planCalc(items = S.items) {
+  const cy = today.getFullYear(), A = yearCalc(cy, items), B = yearCalc(cy + 1, items);
+  const p1 = Math.max(A.p1, B.p1), p2 = Math.max(A.p2, B.p2);
+  const a0 = curAbs(), endA = (cy + 1) * 12 + 11, months = [];
+  for (let a = a0; a <= endA; a++) months.push(monthRow(items, a));
+  // Soll-Kontostand zu Beginn des aktuellen Monats laut Jahresplan
+  let s1 = A.buf1, s2 = A.buf2;
+  for (let m = 0; m < today.getMonth(); m++) { s1 += A.p1 - A.months[m].d1; s2 += A.p2 - A.months[m].d2; }
+  s1 = Math.max(0, r2(s1)); s2 = Math.max(0, r2(s2));
+  const own = A.own + B.own, shared = A.shared + B.shared, p2only = A.p2only + B.p2only;
+  const step = +S.settings.round || 0.01;
+  const base1 = ceilTo((own + shared / 2) / H, step), base2 = ceilTo((shared / 2 + p2only) / H, step);
+  return {months, endA, own, shared, p2only, p1, p2, rate: p1 + p2, soll: r2(s1 + s2), soll1: s1, soll2: s2,
+    adj1: r2(p1 - base1), adj2: r2(p2 - base2), adjust: r2(p1 + p2 - base1 - base2)};
+}
+
 // ---------- Darstellung ----------
 function render() {
   const {p1, p2} = S.settings;
@@ -495,11 +527,11 @@ function render() {
 function renderOverview() {
   const empty = !S.items.length;
   $('#ovEmpty').hidden = !empty; $('#ovBody').hidden = empty;
-  $('#yrL').textContent = year;
   if (empty) return;
-  const r = yearCalc(year), st = S.settings;
+  const r = planCalc(), st = S.settings, a0 = curAbs();
   $('#rate').textContent = E(r.rate);
-  $('#rateNote').textContent = r.total || r.rate ? `${E(r.total)} Fixkosten in ${year} ÷ 12 Monate${Math.abs(r.adjust) >= 0.01 ? ` ${r.adjust > 0 ? '+' : '−'} ${E(Math.abs(r.adjust))} Pufferanpassung für Januar ${year + 1}` : ''}${+st.round > 0.01 ? ', aufgerundet' : ''}` : `Für ${year} sind keine Abbuchungen geplant.`;
+  $('#rateNote').textContent = `Reicht für alle Abbuchungen bis ${absName(r.endA)} und wird bei jeder Änderung sofort neu berechnet.`
+    + (Math.abs(r.adjust) >= 0.01 ? ` Enthält ${r.adjust > 0 ? '+' : '−'}${E(Math.abs(r.adjust))} Rücklagenanpassung.` : '');
   $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
   $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
   soNeed = {1: r.p1, 2: r.p2};
@@ -511,29 +543,31 @@ function renderOverview() {
   const sg = v => (v < 0 ? '−' : '+') + E(Math.abs(v));
   $('#p1Adj').textContent = sg(r.adj1); $('#p2Adj').textContent = sg(r.adj2);
   $$('.adj1').forEach(e => e.hidden = Math.abs(r.adj1) < 0.01); $$('.adj2').forEach(e => e.hidden = Math.abs(r.adj2) < 0.01);
-  $('#p1Own').textContent = E(r.own / 12); $('#p1Sh').textContent = E(r.shared / 24); $('#p2Sh').textContent = E(r.shared / 24); $('#p2Own').textContent = E(r.p2only / 12);
-  const split = (t, a, b) => a > 0.004 && b > 0.004 ? ` (${esc(st.p1)} ${E(a)}, ${esc(st.p2)} ${E(b)})` : b > 0.004 && a <= 0.004 ? ` (nur ${esc(st.p2)})` : '';
-  $('#bufBox').innerHTML = (r.buffer > 0.004
-    ? `<div class="warnbox"><b>Startpuffer ${E(r.buffer)} am 1. Januar ${year}</b>${split(r.buffer, r.buf1, r.buf2)}. Einige Kosten fallen früh im Jahr an, bevor genug angespart ist. Mit diesem Betrag auf dem Konto rutscht es nie ins Minus.</div>`
-    : `<div class="okbox">Kein Startpuffer nötig: Die Monatsrate deckt jeden Monat ab.</div>`)
-    + `<div class="okbox"><b>Ende Dezember ${year}: ${E(r.target)} auf dem Konto</b>${split(r.target, r.tgt1, r.tgt2)}. Die Monatsrate ist so berechnet, dass bis zum Jahresende genau der Betrag angespart ist, der im Januar ${year + 1} sonst fehlen würde.</div>`;
+  $('#p1Own').textContent = E(r.own / H); $('#p1Sh').textContent = E(r.shared / 2 / H); $('#p2Sh').textContent = E(r.shared / 2 / H); $('#p2Own').textContent = E(r.p2only / H);
+  const split = (a, b) => a > 0.004 && b > 0.004 ? ` (${esc(st.p1)} ${E(a)}, ${esc(st.p2)} ${E(b)})` : b > 0.004 && a <= 0.004 ? ` (nur ${esc(st.p2)})` : '';
+  $('#bufBox').innerHTML = r.soll > 0.004
+    ? `<div class="warnbox"><b>Rücklage: ${E(r.soll)}</b>${split(r.soll1, r.soll2)} sollten zu Beginn von ${absName(a0)} (vor der Überweisung) auf dem Konto sein. Damit sind auch teure Monate gedeckt, ohne dass das Konto ins Minus rutscht.</div>`
+    : `<div class="okbox">Keine Rücklage nötig: Die Monatsrate deckt jeden Monat direkt ab.</div>`;
   renderComps();
-  $('#kYear').textContent = E(r.total); $('#kShared').textContent = E(r.shared);
+  const y12 = r.months.slice(0, 12);
+  $('#kYear').textContent = E(y12.reduce((t, x) => t + x.total, 0)); $('#kShared').textContent = E(y12.reduce((t, x) => t + x.shared, 0));
   const mx = r.months.reduce((b, x, i) => x.total > r.months[b].total ? i : b, 0);
-  $('#kMax').textContent = E(r.months[mx].total); $('#kMaxL').textContent = `teuerster Monat (${MN[mx]})`;
-  // Diagramm
+  $('#kMax').textContent = E(r.months[mx].total); $('#kMaxL').textContent = `teuerster Monat (${absName(r.months[mx].a)})`;
+  // Diagramm: eigene Kosten oben, geteilte darunter, nur zweite Person ganz unten
+  const cols = `repeat(${r.months.length},minmax(0,1fr))`;
+  $('#chart').style.gridTemplateColumns = cols; $('#chartL').style.gridTemplateColumns = cols;
+  $('#chartT').textContent = `Abbuchungen bis ${absName(r.endA)}`;
   const top = Math.max(r.rate, ...r.months.map(x => x.total)) || 1;
-  // eigene Kosten oben, geteilte unten
-  $('#chart').innerHTML = r.months.map((x, i) =>
-    `<div class="col" title="${MN[i]}: ${E(x.total)}, davon geteilt ${E(x.shared)}${x.p2only ? ', nur ' + esc(S.settings.p2) + ' ' + E(x.p2only) : ''}"><i class="ow" style="height:${x.own / top * 100}%"></i><i class="sh" style="height:${x.shared / top * 100}%;border-radius:${x.own ? 0 : '3px 3px 0 0'}"></i><i class="p2o" style="height:${x.p2only / top * 100}%;border-radius:${x.own || x.shared ? 0 : '3px 3px 0 0'}"></i></div>`
+  $('#chart').innerHTML = r.months.map(x =>
+    `<div class="col" title="${absName(x.a)}: ${E(x.total)}, davon geteilt ${E(x.shared)}${x.p2only ? ', nur ' + esc(st.p2) + ' ' + E(x.p2only) : ''}"><i class="ow" style="height:${x.own / top * 100}%"></i><i class="sh" style="height:${x.shared / top * 100}%;border-radius:${x.own ? 0 : '3px 3px 0 0'}"></i><i class="p2o" style="height:${x.p2only / top * 100}%;border-radius:${x.own || x.shared ? 0 : '3px 3px 0 0'}"></i></div>`
   ).join('') + `<div class="rate" style="bottom:${r.rate / top * 100}%"><span>${E(r.rate)}</span></div>`;
-  $('#chartL').innerHTML = MS.map(m => `<span>${m}</span>`).join('');
+  $('#chartL').innerHTML = r.months.map((x, i) => `<span class="${i % 2 ? 'odd' : ''}">${MS[x.a % 12]}${x.a % 12 === 0 || i === 0 ? `<small>${Math.floor(x.a / 12)}</small>` : ''}</span>`).join('');
   // Tabelle
-  let bal = r.buffer;
+  $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Was durch die gleichbleibende Rate zusätzlich angespart wird, bleibt als Polster.`;
+  let bal = r.soll;
   $('#mTbl').innerHTML = r.months.map((x, i) => {
     bal += r.rate - x.total;
-    const cur = year === today.getFullYear() && i === today.getMonth();
-    return `<tr class="${bal < 0.005 && x.total > 0 && r.buffer > 0 ? 'low' : ''}${cur ? ' cur' : ''}"><td>${MN[i]}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${E(r.rate)}</td><td class="n bal">${E(bal)}</td></tr>`;
+    return `<tr class="${bal < 0.005 && x.total > 0 && r.soll > 0 ? 'low' : ''}${i === 0 ? ' cur' : ''}"><td>${absName(x.a)}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${E(r.rate)}</td><td class="n bal">${E(bal)}</td></tr>`;
   }).join('');
 }
 
@@ -684,6 +718,7 @@ function shortfall(oldItems, newItems, from) {
   }
   return Math.round(s * 100) / 100;
 }
+
 const compPer = c => Math.ceil(c.total / c.months * 100 - 1e-6) / 100;
 function compText(c) {
   if (c.mode === 'once') return `Sonderzahlung ${E(c.total)} am ${deDate(c.date)}`;
@@ -700,12 +735,13 @@ function cState() {
   if (!it) return null;
   const amount = parseNum(cfrm.amount.value), from = cfrm.from.value;
   const old = from ? amountAt(it, from, true) : amountAt(it, iso(today));
-  let gap = 0, newIt = null;
+  let gap = 0, p2 = 0, newIt = null;
   if (!isNaN(amount) && amount >= 0 && from) {
     newIt = {...it, changes: [...(it.changes || []).filter(c => c.from !== from), {id: 'tmp', from, amount, old}]};
     gap = shortfall(S.items, S.items.map(i => i.id === it.id ? newIt : i), from);
+    p2 = Math.round(gap * share2(it) * 100) / 100;
   }
-  return {it, amount, from, old, gap, p2: Math.round(gap * share2(it) * 100) / 100};
+  return {it, amount, from, old, gap, p2};
 }
 function cSync() {
   const st = cState(); if (!st) return;
@@ -717,9 +753,9 @@ function cSync() {
   const show = gap > 0.004;
   $('#cOpt').hidden = !show;
   $('#cGap').innerHTML = !from || isNaN(amount) ? '' : show
-    ? `<div class="warnbox" style="margin:0">Die Monatsrate war bisher zu niedrig: Bis jetzt fehlen <b>${E(gap)}</b>${splitText(gap, p2)}.</div>`
-    : gap < -0.004 ? `<div class="okbox" style="margin:0">Bis jetzt wurde ${E(-gap)} zu viel angespart. Das bleibt als Polster auf dem Konto.</div>`
-    : `<div class="okbox" style="margin:0">Es fehlt nichts: Die Änderung wirkt sich erst auf künftige Überweisungen aus.</div>`;
+    ? `<div class="warnbox" style="margin:0">Bis jetzt wurde zu wenig angespart: Auf dem Konto fehlen <b>${E(gap)}</b>${splitText(gap, p2)}.</div>`
+    : gap < -0.004 && from <= iso(today) ? `<div class="okbox" style="margin:0">Bis jetzt wurde ${E(-gap)} zu viel angespart. Das bleibt als Polster auf dem Konto.</div>`
+    : `<div class="okbox" style="margin:0">Es fehlt nichts: Die neue Monatsrate fängt die Änderung rechtzeitig auf.</div>`;
   const mode = cfrm.mode.value;
   $$('#cOpt [data-for]').forEach(d => d.hidden = d.dataset.for !== mode);
   if (show && mode === 'split') {
@@ -787,13 +823,9 @@ function renderChanges() {
   }).join('');
 }
 function renderComps() {
-  const list = S.comps.map(c => {
-    let inYear;
-    if (c.mode === 'once') inYear = parts(c.date).y === year ? c.total : 0;
-    else { const s = parts(c.start + '-01'), a = s.y * 12 + s.m; inYear = 0; for (let k = 0; k < c.months; k++) if (Math.floor((a + k) / 12) === year) inYear += compPer(c); }
-    return {c, inYear};
-  }).filter(x => x.inYear > 0);
-  $('#compBox').innerHTML = list.length ? `<div class="warnbox"><b>Ausgleich für Betragsänderungen ${year}</b> – zusätzlich zur Monatsrate:<ul style="margin:6px 0 0;padding-left:20px">${list.map(({c}) => {
+  const cur = monthIso(today);
+  const list = S.comps.filter(c => compEnd(c) >= cur).sort((a, b) => compEnd(a) < compEnd(b) ? -1 : 1);
+  $('#compBox').innerHTML = list.length ? `<div class="warnbox"><b>Ausgleich für Betragsänderungen</b> – zusätzlich zur Monatsrate:<ul style="margin:6px 0 0;padding-left:20px">${list.map(c => {
     const amt = c.mode === 'once' ? c.total : compPer(c), p2 = Math.round(amt * (c.total ? c.p2 / c.total : 0) * 100) / 100;
     return `<li>${esc(c.name)}: ${compText(c)}${splitText(amt, p2)}</li>`;
   }).join('')}</ul></div>` : '';
@@ -813,7 +845,7 @@ function openSo(k) {
   soK = k;
   const name = S.settings['p' + k], v = S.settings['so' + k];
   $('#soT').textContent = `Dauerauftrag ${name}`;
-  $('#soNeed').innerHTML = `Benötigt laut Rechnung (${year}): <b>${E(soNeed[k])}</b> pro Monat`;
+  $('#soNeed').innerHTML = `Benötigt laut aktueller Rechnung: <b>${E(soNeed[k])}</b> pro Monat`;
   sofrm.amount.value = v == null ? '' : fmtNum(v);
   soSync(); sodlg.showModal();
 }
@@ -830,7 +862,7 @@ sofrm.addEventListener('submit', e => {
 
 // ---------- Ereignisse ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-so],[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],[data-delcomp],tr.click');
+  const t = e.target.closest('[data-so],[data-add],[data-demo],[data-mo],[data-delchg],[data-delcomp],tr.click');
   if (!t) return;
   if (t.dataset.so) openSo(+t.dataset.so);
   else if (t.dataset.delcomp) {
@@ -843,7 +875,6 @@ document.addEventListener('click', e => {
     save(); toast('Betragsänderung gelöscht');
   } else if (t.matches('[data-add]')) openForm();
   else if (t.matches('[data-demo]')) demo();
-  else if (t.dataset.yr) { year += +t.dataset.yr; renderOverview(); }
   else if (t.dataset.mo) { calM += +t.dataset.mo; if (calM < 0) { calM = 11; calY--; } if (calM > 11) { calM = 0; calY++; } renderCal(); }
   else if (t.dataset.id) openForm(t.dataset.id);
 });

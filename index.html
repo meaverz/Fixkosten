@@ -137,9 +137,9 @@ dialog form{display:grid;gap:12px}
    <div class="note" id="rateNote"></div>
    <div class="persons">
     <div class="p1"><div class="lbl" id="p1L"></div><b class="v" id="p1V"></b>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Pufferanpassung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
     <div class="p2"><div class="lbl" id="p2L"></div><b class="v" id="p2V"></b>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Pufferanpassung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
    </div>
    <div id="bufBox"></div>
    <div id="compBox"></div>
@@ -433,30 +433,47 @@ const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m 
 
 const ceilTo = (v, step) => v <= 0 ? 0 : Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
 
-function yearCalc(y, items = S.items) {
-  const months = MS.map((_, m) => {
+// Abbuchungen eines Jahres je Monat, aufgeteilt nach Personen
+function monthsOfYear(y, items) {
+  return MS.map((_, m) => {
     let total = 0, shared = 0, p2only = 0;
     for (const it of items) {
       const a = charge(it, y, m); total += a;
       if (it.payer === 'half') shared += a; else if (it.payer === 'p2') p2only += a;
     }
-    return {total, shared, p2only, own: total - shared - p2only};
+    const own = total - shared - p2only;
+    return {total, shared, p2only, own, d1: own + shared / 2, d2: shared / 2 + p2only};
   });
-  const sum = k => months.reduce((s, x) => s + x[k], 0);
-  const total = sum('total'), shared = sum('shared'), p2only = sum('p2only'), own = sum('own');
-  const step = +S.settings.round || 0.01;
-  const p2 = ceilTo((shared / 2 + p2only) / 12, step);
-  const p1 = ceilTo((own + shared / 2) / 12, step);
-  const rate = p1 + p2;
-  // Puffer: Konto darf nie ins Minus rutschen, Rate kommt zum Monatsanfang.
+}
+// Puffer, der zum Jahresbeginn da sein muss, damit bei Rate `rate` (Eingang zum Monatsanfang) nichts ins Minus geht
+function bufferOf(ds, rate) {
   let bal = 0, min = 0;
-  for (const x of months) { bal += rate - x.total; min = Math.min(min, bal); }
-  const buffer = Math.round(-min * 100) / 100;
-  // Puffer-Anteil der zweiten Person (nur geteilte Hälfte)
-  let b2 = 0, m2 = 0;
-  for (const x of months) { b2 += p2 - x.shared / 2 - x.p2only; m2 = Math.min(m2, b2); }
-  const buf2 = Math.round(-m2 * 100) / 100;
-  return {months, total, shared, p2only, own, p1, p2, rate, buffer, buf2, buf1: Math.max(0, Math.round((buffer - buf2) * 100) / 100)};
+  for (const d of ds) { bal += rate - d; min = Math.min(min, bal); }
+  return Math.round(-min * 100) / 100;
+}
+const r2 = v => Math.round(v * 100) / 100;
+
+// Monatsrate je Person: Jahreskosten ÷ 12 plus die Veränderung des Puffers, sodass der Kontostand
+// Ende Dezember genau dem Betrag entspricht, der im Januar des Folgejahres fehlen würde.
+function yearCalc(y, items = S.items) {
+  const months = monthsOfYear(y, items), next = monthsOfYear(y + 1, items);
+  const sum = (arr, k) => arr.reduce((s, x) => s + x[k], 0);
+  const total = sum(months, 'total'), shared = sum(months, 'shared'), p2only = sum(months, 'p2only'), own = sum(months, 'own');
+  const step = +S.settings.round || 0.01;
+  const person = k => {
+    const ds = months.map(x => x[k]), dn = next.map(x => x[k]);
+    const T = ds.reduce((a, b) => a + b, 0), Tn = dn.reduce((a, b) => a + b, 0);
+    const start = bufferOf(ds, T / 12), target = bufferOf(dn, Tn / 12);
+    let rate = (T + target - start) / 12;
+    // nie unter den Betrag, der mit dem Startpuffer das Jahr über reicht
+    let cum = 0;
+    ds.forEach((d, i) => { cum += d; rate = Math.max(rate, (cum - start) / (i + 1)); });
+    return {rate: ceilTo(Math.max(0, rate), step), start, target, base: T / 12};
+  };
+  const a = person('d1'), b = person('d2');
+  return {months, total, shared, p2only, own, p1: a.rate, p2: b.rate, rate: a.rate + b.rate,
+    buffer: r2(a.start + b.start), buf1: a.start, buf2: b.start, target: r2(a.target + b.target), tgt1: a.target, tgt2: b.target,
+    adjust: r2(a.rate + b.rate - (a.base + b.base)), adj1: r2(a.rate - a.base), adj2: r2(b.rate - b.base)};
 }
 
 function upcoming(days = 45) {
@@ -488,13 +505,18 @@ function renderOverview() {
   if (empty) return;
   const r = yearCalc(year), st = S.settings;
   $('#rate').textContent = E(r.rate);
-  $('#rateNote').textContent = r.total ? `${E(r.total)} Fixkosten in ${year} ÷ 12 Monate${+st.round > 0.01 ? ', aufgerundet' : ''}` : `Für ${year} sind keine Abbuchungen geplant.`;
+  $('#rateNote').textContent = r.total || r.rate ? `${E(r.total)} Fixkosten in ${year} ÷ 12 Monate${Math.abs(r.adjust) >= 0.01 ? ` ${r.adjust > 0 ? '+' : '−'} ${E(Math.abs(r.adjust))} Pufferanpassung für Januar ${year + 1}` : ''}${+st.round > 0.01 ? ', aufgerundet' : ''}` : `Für ${year} sind keine Abbuchungen geplant.`;
   $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
   $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
+  const sg = v => (v < 0 ? '−' : '+') + E(Math.abs(v));
+  $('#p1Adj').textContent = sg(r.adj1); $('#p2Adj').textContent = sg(r.adj2);
+  $$('.adj1').forEach(e => e.hidden = Math.abs(r.adj1) < 0.01); $$('.adj2').forEach(e => e.hidden = Math.abs(r.adj2) < 0.01);
   $('#p1Own').textContent = E(r.own / 12); $('#p1Sh').textContent = E(r.shared / 24); $('#p2Sh').textContent = E(r.shared / 24); $('#p2Own').textContent = E(r.p2only / 12);
-  $('#bufBox').innerHTML = r.buffer > 0.004
-    ? `<div class="warnbox"><b>Startpuffer ${E(r.buffer)} am 1. Januar.</b> Einige Kosten fallen früh im Jahr an, bevor genug angespart ist. Mit diesem Betrag auf dem Konto rutscht es nie ins Minus.${r.buf2 > 0.004 ? ` Davon entfallen ${E(r.buf2)} auf ${esc(st.p2)} und ${E(r.buf1)} auf ${esc(st.p1)}.` : ''} Ist der Puffer einmal da, reicht ab dann die Monatsrate.</div>`
-    : `<div class="okbox">Kein Startpuffer nötig: Die Monatsrate deckt jeden Monat ab.</div>`;
+  const split = (t, a, b) => a > 0.004 && b > 0.004 ? ` (${esc(st.p1)} ${E(a)}, ${esc(st.p2)} ${E(b)})` : b > 0.004 && a <= 0.004 ? ` (nur ${esc(st.p2)})` : '';
+  $('#bufBox').innerHTML = (r.buffer > 0.004
+    ? `<div class="warnbox"><b>Startpuffer ${E(r.buffer)} am 1. Januar ${year}</b>${split(r.buffer, r.buf1, r.buf2)}. Einige Kosten fallen früh im Jahr an, bevor genug angespart ist. Mit diesem Betrag auf dem Konto rutscht es nie ins Minus.</div>`
+    : `<div class="okbox">Kein Startpuffer nötig: Die Monatsrate deckt jeden Monat ab.</div>`)
+    + `<div class="okbox"><b>Ende Dezember ${year}: ${E(r.target)} auf dem Konto</b>${split(r.target, r.tgt1, r.tgt2)}. Die Monatsrate ist so berechnet, dass bis zum Jahresende genau der Betrag angespart ist, der im Januar ${year + 1} sonst fehlen würde.</div>`;
   renderComps();
   $('#kYear').textContent = E(r.total); $('#kShared').textContent = E(r.shared);
   const mx = r.months.reduce((b, x, i) => x.total > r.months[b].total ? i : b, 0);

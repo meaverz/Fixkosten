@@ -12,6 +12,7 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
   - *Monatlich überweisen*: Summe aller Abbuchungen des Jahres geteilt durch 12. Mit diesem gleichbleibenden Betrag pro Monat sind alle Fixkosten des Jahres gedeckt, auch jährliche oder vierteljährliche.
   - *Anteil pro Person*: Die Hauptperson trägt ihre eigenen Fixkosten plus 50 % der geteilten, die zweite Person 50 % der geteilten plus alle Posten, die sie zu 100 % übernimmt.
   - *Startpuffer*: Fallen teure Posten früh im Jahr an (z. B. die Kfz-Versicherung im Januar), ist am Anfang noch nicht genug angespart. Die App rechnet aus, wie viel am 1. Januar auf dem Konto liegen muss, damit es nie ins Minus rutscht, und wie sich der Puffer auf beide Personen verteilt.
+  - *Ende Dezember*: Die Monatsrate ist so berechnet, dass am Jahresende genau der Startpuffer für den Januar des Folgejahres auf dem Konto liegt. Ändern sich die Kosten im nächsten Jahr (neuer Vertrag, Erhöhung), wird der Unterschied schon im laufenden Jahr als *Pufferanpassung* mit angespart, bei sinkenden Kosten entsprechend weniger.
   - Diagramm der Abbuchungen je Monat mit der Monatsrate als Linie, die nächsten Abbuchungen und der Monatsverlauf des Kontos.
   - Mit den Pfeilen wechselst du das Jahr.
 - **Fixkosten**: Alle Posten mit Name, Kategorie, Betrag, Intervall (monatlich, alle 2 Monate, vierteljährlich, alle 4 Monate, halbjährlich, jährlich), Datum der ersten Abbuchung und optionalem Enddatum.
@@ -31,8 +32,9 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 1. Für das gewählte Jahr wird jede Abbuchung jedes Postens im richtigen Monat erfasst. Der Monat der ersten Abbuchung legt zusammen mit dem Intervall fest, in welchen Monaten abgebucht wird. Beginn und Ende werden berücksichtigt.
 2. Anteil zweite Person = (geteilte Jahreskosten ÷ 2 + ihre eigenen Jahreskosten) ÷ 12, aufgerundet.
 3. Anteil Hauptperson = (eigene Jahreskosten + geteilte ÷ 2) ÷ 12, aufgerundet.
-4. Monatsrate = beide Anteile zusammen.
-5. Startpuffer = tiefster Kontostand im Jahresverlauf, wenn die Rate jeweils zum Monatsanfang eingeht.
+4. Startpuffer je Person = tiefster Kontostand im Jahresverlauf, wenn ein Zwölftel der Jahreskosten jeweils zum Monatsanfang eingeht.
+5. Pufferanpassung je Person = (Startpuffer des Folgejahres minus Startpuffer dieses Jahres) ÷ 12. Sie kommt auf den Anteil der Person drauf oder wird abgezogen, aber nie so weit, dass das Konto im Jahr ins Minus rutscht.
+6. Monatsrate = beide Anteile zusammen. Am 31. Dezember steht damit genau der Startpuffer für das Folgejahr auf dem Konto.
 
 ## Daten sichern
 

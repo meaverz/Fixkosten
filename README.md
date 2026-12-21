@@ -2,7 +2,7 @@
 
 Behalte deine Fixkosten im Blick: Wann wird was abgebucht, was teilst du dir 50/50 mit jemandem, und wie viel muss jeden Monat aufs Konto, damit das ganze Jahr über derselbe Betrag reicht?
 
-**Zur App: <https://meaverz.github.io/Fixkosten/>**
+**Zur App: <https://meaverz.github.io/fixkosten/>**
 
 Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie eine normale App installieren. Ein Konto brauchst du nicht. Alle Daten bleiben auf deinem Gerät.
 

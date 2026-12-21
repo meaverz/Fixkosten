@@ -136,9 +136,9 @@ dialog form{display:grid;gap:12px}
    <div class="note" id="rateNote"></div>
    <div class="persons">
     <div class="p1"><div class="lbl" id="p1L"></div><button type="button" class="v" id="p1V" data-so="1" title="Dauerauftrag anzeigen"></button><div class="so" id="so1"></div>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Rücklagenanpassung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Aufrundung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
     <div class="p2"><div class="lbl" id="p2L"></div><button type="button" class="v" id="p2V" data-so="2" title="Dauerauftrag anzeigen"></button><div class="so" id="so2"></div>
-     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Rücklagenanpassung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
+     <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Aufrundung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
    </div>
    <div id="bufBox"></div>
    <div id="compBox"></div>
@@ -395,9 +395,8 @@ function charge(it, y, m) {
   if (abs < fa || (abs - fa) % it.interval) return 0;
   if (it.end) {
     const last = lastAbs(it);
-    if (last == null) return 0;
-    if (abs > last) { if (!it.cont) return 0; }
-    else if (abs === last && it.final != null && it.final !== '') return +it.final;
+    if (last == null || abs > last) return 0;
+    if (abs === last && it.final != null && it.final !== '') return +it.final;
   }
   return amountFor(it, m, `${y}-${pad(m + 1)}-${pad(chargeDay(it, y, m))}`);
 }
@@ -439,90 +438,72 @@ const monthsOf = it => { const f = parts(it.first); return MS.map((_, m) => ((m 
 
 const ceilTo = (v, step) => v <= 0 ? 0 : Math.ceil(Math.round(v / step * 1e6) / 1e6) * step;
 
-const H = 24;
+const H = 12;
 const curAbs = () => today.getFullYear() * 12 + today.getMonth();
 const absName = (a, short) => `${(short ? MS : MN)[a % 12]} ${Math.floor(a / 12)}`;
+const absOf = iso => { const x = parts(iso); return x.y * 12 + x.m; };
+const r2 = v => Math.round(v * 100) / 100;
+const chargeAbs = (it, a) => charge(it, Math.floor(a / 12), a % 12);
 // Abbuchungen eines Monats (absolut: Jahr * 12 + Monat), aufgeteilt nach Personen
 function monthRow(items, a) {
-  const y = Math.floor(a / 12), m = a % 12;
   let total = 0, shared = 0, p2only = 0;
   for (const it of items) {
-    const v = charge(it, y, m); total += v;
+    const v = chargeAbs(it, a); total += v;
     if (it.payer === 'half') shared += v; else if (it.payer === 'p2') p2only += v;
   }
   const own = total - shared - p2only;
   return {a, total, shared, p2only, own, d1: own + shared / 2, d2: shared / 2 + p2only};
 }
-
-// Abbuchungen eines Jahres je Monat, aufgeteilt nach Personen
-function monthsOfYear(y, items) {
-  return MS.map((_, m) => {
-    let total = 0, shared = 0, p2only = 0;
-    for (const it of items) {
-      const a = charge(it, y, m); total += a;
-      if (it.payer === 'half') shared += a; else if (it.payer === 'p2') p2only += a;
-    }
-    const own = total - shared - p2only;
-    return {total, shared, p2only, own, d1: own + shared / 2, d2: shared / 2 + p2only};
-  });
-}
-// Puffer, der zum Jahresbeginn da sein muss, damit bei Rate `rate` (Eingang zum Monatsanfang) nichts ins Minus geht
+// Rücklage, die zu Beginn da sein muss, damit bei Rate `rate` (Eingang zum Monatsanfang) nichts ins Minus geht
 function bufferOf(ds, rate) {
   let bal = 0, min = 0;
   for (const d of ds) { bal += rate - d; min = Math.min(min, bal); }
   return Math.round(-min * 100) / 100;
 }
-const r2 = v => Math.round(v * 100) / 100;
-// Monatsrate je Person: Jahreskosten ÷ 12 plus die Veränderung des Puffers, sodass der Kontostand
-// Ende Dezember genau dem Betrag entspricht, der im Januar des Folgejahres fehlen würde.
-function yearCalc(y, items = S.items) {
-  const months = monthsOfYear(y, items), next = monthsOfYear(y + 1, items);
-  const sum = (arr, k) => arr.reduce((s, x) => s + x[k], 0);
-  const total = sum(months, 'total'), shared = sum(months, 'shared'), p2only = sum(months, 'p2only'), own = sum(months, 'own');
-  const step = +S.settings.round || 0.01;
-  const person = k => {
-    const ds = months.map(x => x[k]), dn = next.map(x => x[k]);
-    const T = ds.reduce((a, b) => a + b, 0), Tn = dn.reduce((a, b) => a + b, 0);
-    const start = bufferOf(ds, T / 12), target = bufferOf(dn, Tn / 12);
-    let rate = (T + target - start) / 12;
-    // nie unter den Betrag, der mit dem Startpuffer das Jahr über reicht
-    let cum = 0;
-    ds.forEach((d, i) => { cum += d; rate = Math.max(rate, (cum - start) / (i + 1)); });
-    return {rate: ceilTo(Math.max(0, rate), step), start, target, base: ceilTo(T / 12, step)};
-  };
-  const a = person('d1'), b = person('d2');
-  return {months, total, shared, p2only, own, p1: a.rate, p2: b.rate, rate: a.rate + b.rate,
-    buffer: r2(a.start + b.start), buf1: a.start, buf2: b.start, target: r2(a.target + b.target), tgt1: a.target, tgt2: b.target,
-    adjust: r2(a.rate + b.rate - (a.base + b.base)), adj1: r2(a.rate - a.base), adj2: r2(b.rate - b.base)};
+
+// Anteil eines Vertrags an der Monatsrate im Monat t und was zu Beginn von t schon angespart sein sollte.
+// Rücklagenprinzip: Jede Abbuchung wird gleichmäßig auf die Monate davor verteilt, bei monatlichen
+// Verträgen also auf den eigenen Monat, bei jährlichen auf die zwölf Monate bis zur Abbuchung.
+// Eine Schlussrate, die höher ist als die normale Rate, wird über bis zu zwölf Monate angespart.
+// Wurde ein Vertrag erst kürzlich angelegt, beginnt das Ansparen mit dem Monat des Anlegens.
+// Verträge mit schwankenden Monatsbeträgen werden über die nächsten zwölf Monate geglättet.
+function contrib(it, t) {
+  if (it.variable) {
+    const ds = Array.from({length: 12}, (_, k) => chargeAbs(it, t + k));
+    const avg = ds.reduce((x, y) => x + y, 0) / 12;
+    return {rate: avg, saved: bufferOf(ds, avg), next: null};
+  }
+  const last = it.end ? lastAbs(it) : null, from = it.added ? absOf(it.added) : -Infinity;
+  const bigFinal = last != null && it.final != null && it.final !== '' && +it.final > (+it.amount || 0);
+  let rate = 0, saved = 0, next = null;
+  for (let td = t; td < t + Math.max(it.interval, 12); td++) {
+    const amt = chargeAbs(it, td);
+    if (!amt) continue;
+    const L = td === last && bigFinal ? Math.max(12, it.interval) : it.interval;
+    const sd = Math.max(td - L + 1, from);
+    if (sd > t) continue;
+    const n = td - sd + 1, sv = amt * (t - sd) / n;
+    rate += amt / n; saved += sv;
+    if (sv > 0.004 && !next) next = {a: td, amt};
+  }
+  return {rate, saved: r2(saved), next};
 }
 
-
-// Eine Monatsrate für die absehbare Zukunft: Intern wird jedes Kalenderjahr sauber durchgerechnet
-// (Rate deckt das Jahr, Ende Dezember ist der Puffer für den nächsten Januar da). Angezeigt wird je Person
-// der höhere Wert aus laufendem und folgendem Jahr. Damit reicht der Betrag sicher für beide Jahre;
-// steigt etwas im nächsten Jahr, wird schon jetzt mehr angespart.
-// Für die Ratenberechnung laufen Verträge mit Enddatum gedanklich mit dem normalen Betrag weiter
-// (eine Schlussrate bleibt in ihrem Monat). Die Rate sinkt so erst, wenn die letzte Rate abgebucht ist:
-// Ab dem Folgemonat fällt der Vertrag ganz aus der Rechnung.
-function planItems(items, ref) {
-  return items.filter(it => { if (!it.end) return true; const l = lastAbs(it); return l != null && l >= ref; })
-    .map(it => it.end ? {...it, cont: true} : it);
-}
 function planCalc(items = S.items, ref = curAbs()) {
-  const cy = Math.floor(ref / 12), P = planItems(items, ref);
-  const A = yearCalc(cy, P), B = yearCalc(cy + 1, P);
-  const p1 = Math.max(A.p1, B.p1), p2 = Math.max(A.p2, B.p2);
-  const a0 = ref, endA = (cy + 1) * 12 + 11, months = [];
-  for (let a = a0; a <= endA; a++) months.push(monthRow(items, a));
-  // Soll-Kontostand zu Beginn des Monats laut Jahresplan
-  let s1 = A.buf1, s2 = A.buf2;
-  for (let m = 0; m < ref % 12; m++) { s1 += A.p1 - A.months[m].d1; s2 += A.p2 - A.months[m].d2; }
-  s1 = Math.max(0, r2(s1)); s2 = Math.max(0, r2(s2));
-  const own = A.own + B.own, shared = A.shared + B.shared, p2only = A.p2only + B.p2only;
+  let c1 = 0, c2 = 0, s1 = 0, s2 = 0, own = 0, shared = 0, p2only = 0;
+  const reserves = [];
+  for (const it of items) {
+    const c = contrib(it, ref), sh = share2(it);
+    c1 += c.rate * (1 - sh); c2 += c.rate * sh; s1 += c.saved * (1 - sh); s2 += c.saved * sh;
+    if (it.payer === 'half') shared += c.rate; else if (it.payer === 'p2') p2only += c.rate; else own += c.rate;
+    if (c.saved > 0.004) reserves.push({it, saved: c.saved, next: c.next});
+  }
   const step = +S.settings.round || 0.01;
-  const base1 = ceilTo((own + shared / 2) / H, step), base2 = ceilTo((shared / 2 + p2only) / H, step);
-  return {months, endA, own, shared, p2only, p1, p2, rate: p1 + p2, soll: r2(s1 + s2), soll1: s1, soll2: s2,
-    adj1: r2(p1 - base1), adj2: r2(p2 - base2), adjust: r2(p1 + p2 - base1 - base2)};
+  const p1 = ceilTo(r2(c1), step), p2 = ceilTo(r2(c2), step);
+  const months = Array.from({length: H}, (_, k) => monthRow(items, ref + k));
+  return {months, endA: ref + H - 1, own, shared, p2only, p1, p2, rate: p1 + p2,
+    soll: r2(s1 + s2), soll1: r2(s1), soll2: r2(s2), reserves,
+    adj1: r2(p1 - c1), adj2: r2(p2 - c2), adjust: r2(p1 + p2 - c1 - c2)};
 }
 
 // ---------- Darstellung ----------
@@ -539,16 +520,15 @@ function renderOverview() {
   if (empty) return;
   const r = planCalc(), st = S.settings, a0 = curAbs();
   $('#rate').textContent = E(r.rate);
-  // Rate in den kommenden Monaten (sinkt erst nach der letzten Rate auslaufender Verträge)
+  // Rate in den kommenden Monaten
   const rates = r.months.map((x, i) => i ? planCalc(S.items, x.a).rate : r.rate);
-  const drop = rates.findIndex(v => v < r.rate - 0.005);
+  const drop = rates.findIndex(v => Math.abs(v - r.rate) >= 0.005);
   let dropTxt = '';
   if (drop > 0) {
     const a = r.months[drop].a, ended = S.items.filter(it => it.end && lastAbs(it) === a - 1).map(it => it.name);
     dropTxt = ` Ab ${absName(a)} voraussichtlich ${E(rates[drop])}${ended.length ? ` (nach der letzten Rate von ${ended.join(', ')})` : ''}.`;
   }
-  $('#rateNote').textContent = `Reicht für alle Abbuchungen bis ${absName(r.endA)} und wird bei jeder Änderung sofort neu berechnet.${dropTxt}`
-    + (Math.abs(r.adjust) >= 0.01 ? ` Enthält ${r.adjust > 0 ? '+' : '−'}${E(Math.abs(r.adjust))} Rücklagenanpassung.` : '');
+  $('#rateNote').textContent = `Monatliche Verträge mit ihrem aktuellen Betrag, alle anderen anteilig bis zur nächsten Abbuchung. Wird bei jeder Änderung sofort neu berechnet.${dropTxt}`;
   $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
   $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
   soNeed = {1: r.p1, 2: r.p2};
@@ -560,11 +540,11 @@ function renderOverview() {
   const sg = v => (v < 0 ? '−' : '+') + E(Math.abs(v));
   $('#p1Adj').textContent = sg(r.adj1); $('#p2Adj').textContent = sg(r.adj2);
   $$('.adj1').forEach(e => e.hidden = Math.abs(r.adj1) < 0.01); $$('.adj2').forEach(e => e.hidden = Math.abs(r.adj2) < 0.01);
-  $('#p1Own').textContent = E(r.own / H); $('#p1Sh').textContent = E(r.shared / 2 / H); $('#p2Sh').textContent = E(r.shared / 2 / H); $('#p2Own').textContent = E(r.p2only / H);
+  $('#p1Own').textContent = E(r.own); $('#p1Sh').textContent = E(r.shared / 2); $('#p2Sh').textContent = E(r.shared / 2); $('#p2Own').textContent = E(r.p2only);
   const split = (a, b) => a > 0.004 && b > 0.004 ? ` (${esc(st.p1)} ${E(a)}, ${esc(st.p2)} ${E(b)})` : b > 0.004 && a <= 0.004 ? ` (nur ${esc(st.p2)})` : '';
   $('#bufBox').innerHTML = r.soll > 0.004
-    ? `<div class="warnbox"><b>Rücklage: ${E(r.soll)}</b>${split(r.soll1, r.soll2)} sollten zu Beginn von ${absName(a0)} (vor der Überweisung) auf dem Konto sein. Damit sind auch teure Monate gedeckt, ohne dass das Konto ins Minus rutscht.</div>`
-    : `<div class="okbox">Keine Rücklage nötig: Die Monatsrate deckt jeden Monat direkt ab.</div>`;
+    ? `<div class="okbox"><b>Rücklage: ${E(r.soll)}</b>${split(r.soll1, r.soll2)} sollten zu Beginn von ${absName(a0)} schon angespart auf dem Konto sein, für:<ul style="margin:6px 0 0;padding-left:20px">${r.reserves.sort((x, y) => y.saved - x.saved).map(x => `<li>${esc(x.it.name)}: ${E(x.saved)}${x.next ? ` von ${E(x.next.amt)} (fällig ${absName(x.next.a)})` : ' (Ausgleich schwankender Monatsbeträge)'}</li>`).join('')}</ul></div>`
+    : `<div class="okbox">Keine Rücklage nötig: Alle Abbuchungen werden direkt aus der Monatsrate bezahlt.</div>`;
   renderComps();
   const y12 = r.months.slice(0, 12);
   $('#kYear').textContent = E(y12.reduce((t, x) => t + x.total, 0)); $('#kShared').textContent = E(y12.reduce((t, x) => t + x.shared, 0));
@@ -580,7 +560,7 @@ function renderOverview() {
   ).join('') + `<div class="rate" style="bottom:${r.rate / top * 100}%"><span>${E(r.rate)}</span></div>`;
   $('#chartL').innerHTML = r.months.map((x, i) => `<span class="${i % 2 ? 'odd' : ''}">${MS[x.a % 12]}${x.a % 12 === 0 || i === 0 ? `<small>${Math.floor(x.a / 12)}</small>` : ''}</span>`).join('');
   // Tabelle
-  $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Fett markiert: Ab diesem Monat ändert sich die Rate. Was zusätzlich angespart wird, bleibt als Polster.`;
+  $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Fett markiert: Ab diesem Monat ändert sich die Rate. Übrig bleibt nur, was für kommende Abbuchungen angespart wird, plus die Aufrundung.`;
   let bal = r.soll;
   $('#mTbl').innerHTML = r.months.map((x, i) => {
     const rt = rates[i];
@@ -711,6 +691,10 @@ frm.addEventListener('submit', e => {
     interval: +frm.interval.value, first: frm.first.value, end: hasEnd ? frm.end.value : '', final: hasEnd && fin != null ? Math.round(fin * 100) / 100 : '', payer: frm.payer.value,
     variable, amounts: variable ? amounts : {}, note: frm.note.value.trim(),
   };
+  const prev = S.items.find(x => x.id === it.id);
+  it.changes = prev ? prev.changes || [] : []; it.history = prev ? prev.history || [] : [];
+  it.added = prev ? prev.added : iso(today);
+  if (!it.added) delete it.added;
   const i = S.items.findIndex(x => x.id === it.id);
   if (i >= 0) S.items[i] = it; else S.items.push(it);
   save(); dlg.close(); toast(editId ? 'Gespeichert' : 'Angelegt');
@@ -725,16 +709,17 @@ $('#fDel').onclick = () => {
 // ---------- Betragsänderung ----------
 const cfrm = $('#cfrm'), cdlg = $('#chg');
 const monthIso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-// Was bis heute gefehlt hat: Monatsrate wird je Kalenderjahr berechnet. Ändern sich die Jahreskosten,
-// fehlt für jeden schon überwiesenen Monat dieses Jahres (und vergangener Jahre) die Differenz / 12.
-function shortfall(oldItems, newItems, from) {
-  const fy = parts(from).y, cy = today.getFullYear();
-  let s = 0;
-  for (let y = fy; y <= cy; y++) {
-    const done = y < cy ? 12 : today.getMonth() + 1;
-    s += (yearCalc(y, newItems).total - yearCalc(y, oldItems).total) / 12 * done;
+// Was durch eine Änderung jetzt auf dem Konto fehlt (je Person):
+// 1. Abbuchungen seit dem Gültigkeitsdatum bis Ende letzten Monats, die höher waren als eingeplant
+// 2. Unterschied der Rücklage, die nach der neuen Rechnung jetzt schon angespart sein müsste
+function gapCalc(oldItems, newItems, from) {
+  const o = planCalc(oldItems), n = planCalc(newItems);
+  let g1 = n.soll1 - o.soll1, g2 = n.soll2 - o.soll2;
+  for (let a = absOf(from); a < curAbs(); a++) {
+    const ro = monthRow(oldItems, a), rn = monthRow(newItems, a);
+    g1 += rn.d1 - ro.d1; g2 += rn.d2 - ro.d2;
   }
-  return Math.round(s * 100) / 100;
+  return {total: r2(g1 + g2), p2: r2(g2)};
 }
 
 const compPer = c => Math.ceil(c.total / c.months * 100 - 1e-6) / 100;
@@ -756,8 +741,7 @@ function cState() {
   let gap = 0, p2 = 0, newIt = null;
   if (!isNaN(amount) && amount >= 0 && from) {
     newIt = {...it, changes: [...(it.changes || []).filter(c => c.from !== from), {id: 'tmp', from, amount, old}]};
-    gap = shortfall(S.items, S.items.map(i => i.id === it.id ? newIt : i), from);
-    p2 = Math.round(gap * share2(it) * 100) / 100;
+    ({total: gap, p2} = gapCalc(S.items, S.items.map(i => i.id === it.id ? newIt : i), from));
   }
   return {it, amount, from, old, gap, p2};
 }

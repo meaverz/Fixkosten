@@ -1,6 +1,6 @@
 # Fixkosten
 
-Behalte deine Fixkosten im Blick: Wann wird was abgebucht, was teilst du dir 50/50 mit jemandem, und wie viel muss jeden Monat aufs Konto, damit das ganze Jahr über derselbe Betrag reicht?
+Behalte deine Fixkosten im Blick: Wann wird was abgebucht, was teilst du dir 50/50 mit jemandem, was zahlt die andere Person ganz, und wie viel muss jeden Monat aufs Konto, damit das ganze Jahr über derselbe Betrag reicht?
 
 **Zur App: <https://meaverz.github.io/Fixkosten/>**
 
@@ -10,13 +10,13 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 
 - **Übersicht**
   - *Monatlich überweisen*: Summe aller Abbuchungen des Jahres geteilt durch 12. Mit diesem gleichbleibenden Betrag pro Monat sind alle Fixkosten des Jahres gedeckt, auch jährliche oder vierteljährliche.
-  - *Anteil pro Person*: Die Hauptperson trägt alle nicht geteilten Fixkosten plus 50 % der geteilten, die zweite Person 50 % der geteilten.
+  - *Anteil pro Person*: Die Hauptperson trägt ihre eigenen Fixkosten plus 50 % der geteilten, die zweite Person 50 % der geteilten plus alle Posten, die sie zu 100 % übernimmt.
   - *Startpuffer*: Fallen teure Posten früh im Jahr an (z. B. die Kfz-Versicherung im Januar), ist am Anfang noch nicht genug angespart. Die App rechnet aus, wie viel am 1. Januar auf dem Konto liegen muss, damit es nie ins Minus rutscht, und wie sich der Puffer auf beide Personen verteilt.
   - Diagramm der Abbuchungen je Monat mit der Monatsrate als Linie, die nächsten Abbuchungen und der Monatsverlauf des Kontos.
   - Mit den Pfeilen wechselst du das Jahr.
 - **Fixkosten**: Alle Posten mit Name, Kategorie, Betrag, Intervall (monatlich, alle 2 Monate, vierteljährlich, alle 4 Monate, halbjährlich, jährlich), Datum der ersten Abbuchung und optionalem Enddatum.
   - *Vertrag hat ein Enddatum*: Erst mit diesem Haken erscheinen das Enddatum und das Feld *Schlussrate*. Nach dem Enddatum wird nichts mehr abgebucht. Ist die letzte Abbuchung anders hoch (z. B. die Schlussrate eines Kredits), ersetzt die Schlussrate den Betrag dieser letzten Abbuchung.
-  - *50/50 geteilt*: Der Posten wird zur Hälfte der zweiten Person zugerechnet.
+  - *Wer zahlt?*: Hauptperson allein, 50/50 geteilt oder die zweite Person zu 100 %.
   - *Betrag variiert je Monat*: Für jeden Monat mit Abbuchung lässt sich ein eigener Betrag eintragen, z. B. ein höherer Heizkostenabschlag im Winter. Leere Monate nutzen den Standardbetrag.
 - **Kalender**: Alle Abbuchungen eines Monats nach Tag sortiert, mit Summe und Anteil pro Person.
 - **Einstellungen**: Namen der beiden Personen, Rundung der Monatsrate (Cent, volle Euro, 5 € oder 10 €), Sicherung herunterladen und einspielen.
@@ -24,8 +24,8 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
 ## So wird gerechnet
 
 1. Für das gewählte Jahr wird jede Abbuchung jedes Postens im richtigen Monat erfasst. Der Monat der ersten Abbuchung legt zusammen mit dem Intervall fest, in welchen Monaten abgebucht wird. Beginn und Ende werden berücksichtigt.
-2. Anteil zweite Person = geteilte Jahreskosten ÷ 2 ÷ 12, aufgerundet.
-3. Anteil Hauptperson = (nicht geteilte Jahreskosten + geteilte ÷ 2) ÷ 12, aufgerundet.
+2. Anteil zweite Person = (geteilte Jahreskosten ÷ 2 + ihre eigenen Jahreskosten) ÷ 12, aufgerundet.
+3. Anteil Hauptperson = (eigene Jahreskosten + geteilte ÷ 2) ÷ 12, aufgerundet.
 4. Monatsrate = beide Anteile zusammen.
 5. Startpuffer = tiefster Kontostand im Jahresverlauf, wenn die Rate jeweils zum Monatsanfang eingeht.
 

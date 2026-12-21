@@ -13,7 +13,7 @@
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:light dark;--canvas:light-dark(#f3f3f1,#0a0a0a);--bg:light-dark(#fff,#171717);--ink:light-dark(#0e0e0e,#f2f2f2);--acc:light-dark(#0b6e4f,#3ecf8e);--tint:light-dark(#e3f3ec,#10291f);--warn:light-dark(#c8102e,#ff5a6e);--grey:light-dark(#ececec,#242424);--mute:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#d4d4d4,#333);--p2:light-dark(#7a7a7a,#8a8a8a)}
+:root{color-scheme:light dark;--canvas:light-dark(#f3f3f1,#0a0a0a);--bg:light-dark(#fff,#171717);--ink:light-dark(#0e0e0e,#f2f2f2);--acc:light-dark(#0b6e4f,#3ecf8e);--tint:light-dark(#e3f3ec,#10291f);--warn:light-dark(#c8102e,#ff5a6e);--grey:light-dark(#ececec,#242424);--mute:light-dark(#5a5a5a,#a5a5a5);--line:light-dark(#d4d4d4,#333);--p2:light-dark(#7a7a7a,#8a8a8a);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
 [hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -61,7 +61,7 @@ dl.sum dt:last-of-type,dl.sum dd:last-of-type{border-bottom:0}
 .kpis b{display:block;font-size:clamp(20px,2.4vw,26px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}.kpis span{font-size:13px;color:var(--mute)}
 .chart{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:180px;position:relative;margin:14px 0 4px;border-bottom:1px solid var(--line)}
 .chart .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
-.chart .col i{display:block;border-radius:3px 3px 0 0}.chart .col i.sh{background:var(--p2)}.chart .col i.p2o{background:repeating-linear-gradient(45deg,var(--p2) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--p2)}.chart .col i.ow{background:var(--acc)}
+.chart .col{gap:2px}.chart .col i{display:block}.chart .col i:first-of-type{border-radius:4px 4px 0 0}.chart .col i.sh{background:var(--c2)}.chart .col i.p2o{background:var(--c3)}.chart .col i.ow{background:var(--c1)}
 .chart .rate{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);pointer-events:none}
 .chart .rate span{position:absolute;right:0;top:-22px;font-size:12px;font-weight:700;background:var(--bg);padding:0 4px}
 .mlbl{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;font-size:11px;line-height:1.2;color:var(--mute);text-align:center}
@@ -106,11 +106,24 @@ dialog form{display:grid;gap:12px}
 .dlgf{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}.dlgf .del{margin-right:auto}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;display:none;z-index:30;max-width:92vw}
 .warnbox{border-left:4px solid var(--warn);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
+.ana{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 36px;margin-top:6px}@media(max-width:800px){.ana{grid-template-columns:minmax(0,1fr)}}
+.ana h4{font-size:14px;margin:14px 0 8px;font-weight:700}
+.hb{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr) auto;align-items:center;gap:4px 10px;font-size:14px;padding:3px 0}
+.hb .hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .ht{height:12px;display:flex}.hb .ht i{display:block;height:100%;background:var(--acc);border-radius:0 4px 4px 0;min-width:2px}
+.hb .hv{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.hb .hv small{color:var(--mute);font-size:12px;margin-left:4px}
+@media(max-width:480px){.hb{grid-template-columns:minmax(0,1fr) auto}.hb .ht{grid-column:1/-1;grid-row:2}}
+.split{display:flex;gap:2px;height:22px;margin:4px 0 8px}.split i{display:block;height:100%}.split i:first-child{border-radius:4px 0 0 4px}.split i:last-child{border-radius:0 4px 4px 0}.split i:only-child{border-radius:4px}
+.split .ow{background:var(--c1)}.split .sh{background:var(--c2)}.split .p2o{background:var(--c3)}
+.splitL{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.splitL b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.splitL span{font-variant-numeric:tabular-nums}.splitL small{color:var(--mute);margin-left:4px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:8px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+[data-tip]{cursor:default}
 .okbox{border-left:4px solid var(--acc);padding:10px 14px;background:var(--canvas);border-radius:6px;font-size:14px;margin-top:14px}
 .mlbl small{display:block;font-size:10px}.show-s{display:none}@media(max-width:700px){.mlbl .odd{visibility:hidden}}@media(max-width:600px){table{font-size:14px}.hide-s{display:none}.show-s{display:block}}
 </style>
 </head>
 <body>
+<div id="tip" hidden></div>
 <header><div class="wrap">
  <div class="logo"><img src="icons/icon.svg" alt=""><span>Fixkosten</span></div>
  <a href="#einstellungen" id="sync" title="Synchronisierung"></a>
@@ -154,7 +167,7 @@ dialog form{display:grid;gap:12px}
    <h3 id="chartT">Abbuchungen</h3>
    <div class="chart" id="chart"></div>
    <div class="mlbl" id="chartL"></div>
-   <div class="legend"><span><b style="background:var(--acc)"></b>nur <span class="n1"></span></span><span><b style="background:var(--p2)"></b>geteilt</span><span><b style="background:repeating-linear-gradient(45deg,var(--p2) 0 2px,transparent 2px 4px);border:1px solid var(--p2)"></b>nur <span class="n2"></span></span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
+   <div class="legend"><span><b style="background:var(--c1)"></b>nur <span class="n1"></span></span><span><b style="background:var(--c2)"></b>geteilt</span><span><b style="background:var(--c3)"></b>nur <span class="n2"></span></span><span><b style="border:1px dashed var(--ink);background:none"></b>Monatsrate</span></div>
   </div>
   <div class="card">
    <h3>Voraussichtlicher Kontoverlauf</h3>
@@ -163,6 +176,17 @@ dialog form{display:grid;gap:12px}
     <thead><tr><th>Monat</th><th class="n">Abbuchungen</th><th class="n hide-s">davon geteilt</th><th class="n hide-s">Einzahlung</th><th class="n">Stand am Monatsende</th></tr></thead>
     <tbody id="mTbl"></tbody>
    </table></div>
+  </div>
+  <div class="card" id="anaCard">
+   <h3>Auswertung</h3>
+   <p class="note" style="margin-top:-6px" id="anaNote"></p>
+   <h4>Wer zahlt was</h4>
+   <div class="split" id="anaSplit"></div>
+   <div class="splitL" id="anaSplitL"></div>
+   <div class="ana">
+    <div><h4>Nach Kategorie</h4><div id="anaCat"></div></div>
+    <div><h4>Größte Posten</h4><div id="anaTop"></div></div>
+   </div>
   </div>
  </div>
 </section>
@@ -586,9 +610,10 @@ function renderOverview() {
   $('#chartT').textContent = `Abbuchungen bis ${absName(r.endA)}`;
   const top = Math.max(r.rate, ...r.months.map(x => x.total)) || 1;
   $('#chart').innerHTML = r.months.map(x =>
-    `<div class="col" title="${absName(x.a)}: ${E(x.total)}, davon geteilt ${E(x.shared)}${x.p2only ? ', nur ' + esc(st.p2) + ' ' + E(x.p2only) : ''}"><i class="ow" style="height:${x.own / top * 100}%"></i><i class="sh" style="height:${x.shared / top * 100}%;border-radius:${x.own ? 0 : '3px 3px 0 0'}"></i><i class="p2o" style="height:${x.p2only / top * 100}%;border-radius:${x.own || x.shared ? 0 : '3px 3px 0 0'}"></i></div>`
+    `<div class="col" data-tip="${esc(`<b>${absName(x.a)}: ${E(x.total)}</b>` + (x.own > 0.004 ? `<br>nur ${esc(st.p1)}: ${E(x.own)}` : '') + (x.shared > 0.004 ? `<br>geteilt: ${E(x.shared)}` : '') + (x.p2only > 0.004 ? `<br>nur ${esc(st.p2)}: ${E(x.p2only)}` : '') + (x.total > 0.004 ? '' : '<br>keine Abbuchungen'))}">${[['ow', x.own], ['sh', x.shared], ['p2o', x.p2only]].filter(v => v[1] > 0.004).map(([c, v]) => `<i class="${c}" style="height:calc(${v / top * 100}% - 2px)"></i>`).join('')}</div>`
   ).join('') + `<div class="rate" style="bottom:${r.rate / top * 100}%"><span>${E(r.rate)}</span></div>`;
   $('#chartL').innerHTML = r.months.map((x, i) => `<span class="${i % 2 ? 'odd' : ''}">${MS[x.a % 12]}${x.a % 12 === 0 || i === 0 ? `<small>${Math.floor(x.a / 12)}</small>` : ''}</span>`).join('');
+  renderAna(r, st);
   // Tabelle
   $('#tblNote').textContent = `Annahme: Die Monatsrate geht zum Monatsanfang ein, zu Beginn von ${absName(a0)} ist die Rücklage von ${E(r.soll)} auf dem Konto. Fett markiert: Ab diesem Monat ändert sich die Rate. Übrig bleibt nur, was für kommende Abbuchungen angespart wird, plus die Aufrundung.`;
   let bal = r.soll;
@@ -597,6 +622,40 @@ function renderOverview() {
     bal += rt - x.total;
     return `<tr class="${bal < 0.005 && x.total > 0 && r.soll > 0 ? 'low' : ''}${i === 0 ? ' cur' : ''}"><td>${absName(x.a)}</td><td class="n">${E(x.total)}</td><td class="n hide-s">${E(x.shared)}</td><td class="n hide-s">${i && Math.abs(rt - rates[i - 1]) >= 0.005 ? '<b>' + E(rt) + '</b>' : E(rt)}</td><td class="n bal">${E(bal)}</td></tr>`;
   }).join('');
+}
+
+function renderAna(r, st) {
+  const a0 = curAbs(), base = r.own + r.shared + r.p2only;
+  $('#anaCard').hidden = base < 0.005;
+  if (base < 0.005) return;
+  const pc = v => (v / base * 100).toLocaleString('de-DE', {maximumFractionDigits: v / base < 0.1 ? 1 : 0}) + ' %';
+  $('#anaNote').textContent = `Monatlicher Anteil jedes Vertrags an der aktuellen Rate (${E(base)} ohne Aufrundung). Jährliche Verträge zählen also mit einem Zwölftel usw.`;
+  const segs = [['ow', 'nur ' + st.p1, r.own], ['sh', 'geteilt', r.shared], ['p2o', 'nur ' + st.p2, r.p2only]];
+  $('#anaSplit').innerHTML = segs.filter(x => x[2] > 0.004).map(([c, l, v]) =>
+    `<i class="${c}" style="flex:${v} 1 0" data-tip="${esc(`<b>${esc(l)}</b><br>${E(v)} / Monat · ${pc(v)}`)}"></i>`).join('');
+  $('#anaSplitL').innerHTML = segs.map(([c, l, v]) =>
+    `<span><b style="background:var(--${c === 'ow' ? 'c1' : c === 'sh' ? 'c2' : 'c3'})"></b>${esc(l)}: ${E(v)}<small>${pc(v)}</small></span>`).join('');
+  const rows = S.items.map(it => ({it, v: contrib(it, a0).rate})).filter(x => x.v > 0.004);
+  const bars = (list, more) => {
+    const mx = Math.max(...list.map(x => x.v)) || 1;
+    return list.map(x => `<div class="hb" data-tip="${esc(`<b>${esc(x.l)}</b><br>${E(x.v)} / Monat · ${pc(x.v)}${x.d ? '<br>' + x.d : ''}`)}"><span class="hl">${esc(x.l)}</span><span class="ht"><i style="width:${x.v / mx * 100}%"></i></span><span class="hv">${E(x.v)}<small>${pc(x.v)}</small></span></div>`).join('')
+      + (more ? `<p class="note" style="margin:6px 0 0">${more}</p>` : '');
+  };
+  // Kategorien aus dem Kategoriefeld
+  const cats = new Map();
+  for (const x of rows) {
+    const k = (x.it.cat || '').trim() || 'Ohne Kategorie', c = cats.get(k.toLowerCase()) || {l: k, v: 0, n: []};
+    c.v += x.v; c.n.push(x.it.name); cats.set(k.toLowerCase(), c);
+  }
+  let cl = [...cats.values()].sort((a, b) => b.v - a.v);
+  if (cl.length > 8) {
+    const rest = cl.slice(7);
+    cl = cl.slice(0, 7).concat({l: 'Sonstige', v: rest.reduce((t, x) => t + x.v, 0), n: rest.map(x => x.l)});
+  }
+  cl.forEach(c => c.d = esc(c.n.slice(0, 6).join(', ') + (c.n.length > 6 ? ` +${c.n.length - 6}` : '')));
+  $('#anaCat').innerHTML = bars(cl, cats.size === 1 && cats.has('ohne kategorie') ? 'Tipp: Trag bei deinen Fixkosten eine Kategorie ein (z. B. Wohnen, Versicherung, Auto), dann wird diese Auswertung aufgeteilt.' : '');
+  const tl = rows.sort((a, b) => b.v - a.v).map(x => ({l: x.it.name, v: x.v, d: esc([x.it.cat, IV[x.it.interval] + ' ' + E(+x.it.amount || 0)].filter(Boolean).join(' · '))}));
+  $('#anaTop').innerHTML = bars(tl.slice(0, 6), tl.length > 6 ? `+ ${tl.length - 6} weitere mit zusammen ${E(tl.slice(6).reduce((t, x) => t + x.v, 0))}` : '');
 }
 
 function avgMonthly(it) {
@@ -1106,6 +1165,16 @@ $('#odOff').onclick = () => { odSet(null); odNeed = false; odLast = ''; odErr = 
 addEventListener('online', () => odSync());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') odSync(); });
 setInterval(() => { if (document.visibilityState === 'visible' && !odBusy) odSync(); }, 120000);
+(() => {
+  const tip = $('#tip');
+  const show = (el, x, y) => { tip.innerHTML = el.dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, x + 12)) + 'px';
+    tip.style.top = (y - h - 12 < 6 ? y + 18 : y - h - 12) + 'px'; };
+  document.addEventListener('pointermove', e => { const el = e.target.closest?.('[data-tip]'); if (el) show(el, e.clientX, e.clientY); else tip.hidden = true; });
+  document.addEventListener('pointerdown', e => { const el = e.target.closest?.('[data-tip]'); if (el) show(el, e.clientX, e.clientY); else tip.hidden = true; });
+  addEventListener('scroll', () => tip.hidden = true, {passive: true});
+})();
 bindSettings(); render(); route(); odStatus();
 odRedirect().then(() => odSync());
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();

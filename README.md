@@ -15,6 +15,7 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
   - *Dauerauftrag*: Ein Klick auf den Monatsbetrag einer Person öffnet ein kleines Fenster, in dem du den aktuellen Dauerauftrag einträgst. Unter dem Betrag steht dann, ob der Dauerauftrag passt, zu niedrig oder höher als nötig ist.
   - *Rücklage*: Was zu Beginn des aktuellen Monats schon für kommende Abbuchungen angespart sein sollte, aufgeschlüsselt nach Vertrag.
   - Diagramm der Abbuchungen der nächsten zwölf Monate und der voraussichtliche Kontoverlauf mit der Rate je Monat.
+  - Auswertung: wer zahlt was (nur ich, geteilt, nur Partner/in), Fixkosten nach Kategorie (aus dem Kategoriefeld) und die größten Posten, jeweils als monatlicher Anteil an der Rate. Beim Überfahren oder Antippen zeigen die Balken Details.
 - **Fixkosten**: Alle Posten mit Name, Kategorie, Betrag, Intervall (monatlich, alle 2 Monate, vierteljährlich, alle 4 Monate, halbjährlich, jährlich), Datum der ersten Abbuchung und optionalem Enddatum.
   - *Vertrag hat ein Enddatum*: Erst mit diesem Haken erscheinen das Enddatum und das Feld *Schlussrate*. Nach dem Enddatum wird nichts mehr abgebucht. Ist die letzte Abbuchung anders hoch (z. B. die Schlussrate eines Kredits), ersetzt die Schlussrate den Betrag dieser letzten Abbuchung.
   - *Wer zahlt?*: Hauptperson allein, 50/50 geteilt oder die zweite Person zu 100 %.

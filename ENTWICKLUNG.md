@@ -14,10 +14,12 @@ Alles liegt im `localStorage` unter dem Schlüssel `fixkosten-v1`.
 
 ## OneDrive-Synchronisierung
 
-Die App nutzt dieselbe App-Registrierung in Microsoft Entra wie ShiftLedger (portal.azure.com → App-Registrierungen → `ShiftLedger`). Die Client-ID steht in `index.html` unter `const OD_CLIENT`. Sie ist kein Geheimnis.
+Die Synchronisierung nutzt eine eigene App-Registrierung in Microsoft Entra (portal.azure.com → App-Registrierungen → `Fixkosten`):
 
-- Dort muss unter *Authentifizierung* bei der Plattform *Single-Page-Webanwendung (SPA)* zusätzlich die Umleitungs-URI `https://meaverz.github.io/Fixkosten/` eingetragen sein (genau so, mit großem F und Schrägstrich am Ende).
-- Berechtigung: `Files.ReadWrite.AppFolder`. Die Daten liegen deshalb im App-Ordner der Registrierung: `OneDrive/Apps/ShiftLedger/fixkosten.json`.
+- Kontotypen: Organisationsverzeichnisse und persönliche Microsoft-Konten
+- Umleitungs-URI: Plattform *Single-Page-Webanwendung (SPA)*, `https://meaverz.github.io/Fixkosten/` (genau so, mit großem F und Schrägstrich am Ende)
+- Die Client-ID steht in `index.html` unter `const OD_CLIENT`. Sie ist kein Geheimnis.
+- Berechtigung: `Files.ReadWrite.AppFolder`. Die Daten liegen deshalb im App-Ordner der Registrierung: `OneDrive/Apps/Fixkosten/fixkosten.json`. Der Ordner heißt nach dem Namen der Registrierung.
 - Abgleich: Jeder Vertrag und jeder Ausgleich trägt einen Zeitstempel `u`, Löschungen stehen in `del`. Beim Abgleich gewinnt je Eintrag der neuere Stand.
 
-Soll Fixkosten einen eigenen Ordner bekommen, eine eigene App-Registrierung `Fixkosten` mit denselben Einstellungen anlegen und deren Client-ID in `OD_CLIENT` eintragen.
+Ändert sich die Adresse der App, muss die Umleitungs-URI in der App-Registrierung angepasst werden.

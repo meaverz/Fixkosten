@@ -967,9 +967,9 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 
 addEventListener('storage', e => { if (e.key === KEY) { S = load(); snapPrev = snapOf(S); bindSettings(); render(); } });
 
 // ---------- OneDrive-Synchronisierung ----------
-// Gleiche App-Registrierung in Microsoft Entra wie ShiftLedger (siehe ENTWICKLUNG.md).
-// Die Datei liegt im App-Ordner dieser Registrierung: OneDrive/Apps/ShiftLedger/fixkosten.json
-const OD_CLIENT = 'e90f66ac-0408-409f-b88a-bce88deba07f';
+// Eigene App-Registrierung „Fixkosten“ in Microsoft Entra (siehe ENTWICKLUNG.md).
+// Die Datei liegt im App-Ordner dieser Registrierung: OneDrive/Apps/Fixkosten/fixkosten.json
+const OD_CLIENT = '8fac3482-7eb0-4b10-8eee-48c24ad86f94';
 const OD_AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0';
 const OD_SCOPE = 'openid profile offline_access Files.ReadWrite.AppFolder';
 const OD_FILE = 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/fixkosten.json';
@@ -1054,7 +1054,7 @@ function odStatus() {
   $('#odConn').hidden = !!(t && !odNeed); $('#odNow').hidden = !t || odNeed; $('#odOff').hidden = !t;
   $('#odConn').textContent = t && odNeed ? 'Erneut anmelden' : 'Mit OneDrive verbinden';
   $('#odInfo').textContent = !t
-    ? 'Nicht verbunden. Nach dem Verbinden werden deine Daten automatisch in deinem OneDrive gespeichert (Apps → ShiftLedger → fixkosten.json) und zwischen deinen Geräten abgeglichen.'
+    ? 'Nicht verbunden. Nach dem Verbinden werden deine Daten automatisch in deinem OneDrive gespeichert (Apps → Fixkosten → fixkosten.json) und zwischen deinen Geräten abgeglichen.'
     : `Verbunden${t.login ? ' als ' + t.login : ''}. ${odNeed ? 'Die Anmeldung ist abgelaufen, bitte erneut anmelden.' : odErr ? 'Letzter Versuch fehlgeschlagen: ' + odErr : odLast ? 'Zuletzt abgeglichen um ' + odLast + ' Uhr.' : ''}`;
 }
 function odSchedule() {

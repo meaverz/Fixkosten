@@ -46,7 +46,10 @@ section[data-v]{display:none}section[data-v].on{display:block}
 .persons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
 @media(max-width:520px){.persons{grid-template-columns:minmax(0,1fr)}}
 .persons>div{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.persons b.v{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}
+button.v{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:8px;border-radius:6px}button.v:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}button.v:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.v::after{content:"ⓘ";margin-left:6px;font-size:18px;font-weight:600;color:var(--mute)}
+.so{font-size:13px;color:var(--mute);margin-top:2px}.so.bad{color:var(--warn);font-weight:600}.so.ok{color:var(--acc);font-weight:600}
+.persons b.v,.persons .v{display:block;font-size:clamp(24px,3vw,32px);font-stretch:112%;font-weight:800;font-variant-numeric:tabular-nums}
 .persons .p1{border-left:5px solid var(--acc)}.persons .p2{border-left:5px solid var(--p2)}
 dl.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:8px 0 0;font-size:14px}
 dl.sum dt,dl.sum dd{padding:4px 0;margin:0;border-bottom:1px solid var(--line)}dl.sum dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
@@ -136,9 +139,9 @@ dialog form{display:grid;gap:12px}
    <div class="big" id="rate"></div>
    <div class="note" id="rateNote"></div>
    <div class="persons">
-    <div class="p1"><div class="lbl" id="p1L"></div><b class="v" id="p1V"></b>
+    <div class="p1"><div class="lbl" id="p1L"></div><button type="button" class="v" id="p1V" data-so="1" title="Dauerauftrag anzeigen"></button><div class="so" id="so1"></div>
      <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p1Own"></dd><dt>50 % der geteilten</dt><dd id="p1Sh"></dd><dt class="adj1">Pufferanpassung</dt><dd class="adj1" id="p1Adj"></dd></dl></div>
-    <div class="p2"><div class="lbl" id="p2L"></div><b class="v" id="p2V"></b>
+    <div class="p2"><div class="lbl" id="p2L"></div><button type="button" class="v" id="p2V" data-so="2" title="Dauerauftrag anzeigen"></button><div class="so" id="so2"></div>
      <dl class="sum"><dt>Eigene Fixkosten</dt><dd id="p2Own"></dd><dt>50 % der geteilten</dt><dd id="p2Sh"></dd><dt class="adj2">Pufferanpassung</dt><dd class="adj2" id="p2Adj"></dd></dl></div>
    </div>
    <div id="bufBox"></div>
@@ -285,6 +288,19 @@ dialog form{display:grid;gap:12px}
   </div>
  </form>
 </dialog>
+<dialog id="soD" style="width:min(420px,94vw)">
+ <form id="sofrm" novalidate>
+  <h3 style="font-size:22px" id="soT">Dauerauftrag</h3>
+  <p style="margin:0" id="soNeed"></p>
+  <label>Aktueller Dauerauftrag in €<input name="amount" inputmode="decimal" autocomplete="off" placeholder="noch nicht eingetragen"></label>
+  <p class="note" style="margin:0" id="soCmp"></p>
+  <div class="dlgf">
+   <button type="button" id="soUse">Benötigten Betrag übernehmen</button>
+   <button type="button" id="soClose">Abbrechen</button>
+   <button type="submit" class="pri">Speichern</button>
+  </div>
+ </form>
+</dialog>
 <dialog id="chg">
  <form id="cfrm" novalidate>
   <h3 style="font-size:22px">Betragsänderung</h3>
@@ -345,7 +361,7 @@ function load() {
 function norm(d) {
   const out = {
     v: 1,
-    settings: Object.assign({p1: 'Ich', p2: 'Partner/in', round: 0.01}, d.settings || {}),
+    settings: Object.assign({p1: 'Ich', p2: 'Partner/in', round: 0.01, so1: null, so2: null}, d.settings || {}),
     items: (d.items || []).filter(i => i && i.name && /^\d{4}-\d{2}-\d{2}$/.test(i.first))
       .map(i => { const {shared, ...rest} = i; return {...rest, changes: Array.isArray(i.changes) ? i.changes : [], payer: ['p1', 'half', 'p2'].includes(i.payer) ? i.payer : shared ? 'half' : 'p1'}; }),
     comps: Array.isArray(d.comps) ? d.comps : [],
@@ -468,7 +484,7 @@ function yearCalc(y, items = S.items) {
     // nie unter den Betrag, der mit dem Startpuffer das Jahr über reicht
     let cum = 0;
     ds.forEach((d, i) => { cum += d; rate = Math.max(rate, (cum - start) / (i + 1)); });
-    return {rate: ceilTo(Math.max(0, rate), step), start, target, base: T / 12};
+    return {rate: ceilTo(Math.max(0, rate), step), start, target, base: ceilTo(T / 12, step)};
   };
   const a = person('d1'), b = person('d2');
   return {months, total, shared, p2only, own, p1: a.rate, p2: b.rate, rate: a.rate + b.rate,
@@ -508,6 +524,12 @@ function renderOverview() {
   $('#rateNote').textContent = r.total || r.rate ? `${E(r.total)} Fixkosten in ${year} ÷ 12 Monate${Math.abs(r.adjust) >= 0.01 ? ` ${r.adjust > 0 ? '+' : '−'} ${E(Math.abs(r.adjust))} Pufferanpassung für Januar ${year + 1}` : ''}${+st.round > 0.01 ? ', aufgerundet' : ''}` : `Für ${year} sind keine Abbuchungen geplant.`;
   $('#p1L').textContent = st.p1; $('#p2L').textContent = st.p2;
   $('#p1V').textContent = E(r.p1) + ' / Monat'; $('#p2V').textContent = E(r.p2) + ' / Monat';
+  soNeed = {1: r.p1, 2: r.p2};
+  for (const k of [1, 2]) {
+    const v = st['so' + k], el = $('#so' + k), diff = v == null ? 0 : r2(r['p' + k] - v);
+    el.className = 'so' + (v == null ? '' : Math.abs(diff) < 0.005 ? ' ok' : diff > 0 ? ' bad' : '');
+    el.textContent = v == null ? 'Dauerauftrag: noch nicht eingetragen' : `Dauerauftrag: ${E(v)}` + (Math.abs(diff) < 0.005 ? ' ✓' : diff > 0 ? ` – ${E(diff)} zu wenig` : ` – ${E(-diff)} mehr als nötig`);
+  }
   const sg = v => (v < 0 ? '−' : '+') + E(Math.abs(v));
   $('#p1Adj').textContent = sg(r.adj1); $('#p2Adj').textContent = sg(r.adj2);
   $$('.adj1').forEach(e => e.hidden = Math.abs(r.adj1) < 0.01); $$('.adj2').forEach(e => e.hidden = Math.abs(r.adj2) < 0.01);
@@ -804,11 +826,41 @@ function renderComps() {
   }).join('')}</ul></div>` : '';
 }
 
+// ---------- Dauerauftrag ----------
+let soNeed = {1: 0, 2: 0}, soK = 1;
+const sofrm = $('#sofrm'), sodlg = $('#soD');
+function soSync() {
+  const need = soNeed[soK], v = parseNum(sofrm.amount.value);
+  if (isNaN(v)) { $('#soCmp').textContent = 'Trag hier ein, was aktuell per Dauerauftrag überwiesen wird.'; $('#soCmp').style.color = ''; return; }
+  const diff = r2(need - v);
+  $('#soCmp').textContent = Math.abs(diff) < 0.005 ? 'Passt genau.' : diff > 0 ? `Der Dauerauftrag ist ${E(diff)} zu niedrig und sollte auf ${E(need)} erhöht werden.` : `Der Dauerauftrag ist ${E(-diff)} höher als nötig.`;
+  $('#soCmp').style.color = diff > 0.004 ? 'var(--warn)' : 'var(--acc)';
+}
+function openSo(k) {
+  soK = k;
+  const name = S.settings['p' + k], v = S.settings['so' + k];
+  $('#soT').textContent = `Dauerauftrag ${name}`;
+  $('#soNeed').innerHTML = `Benötigt laut Rechnung (${year}): <b>${E(soNeed[k])}</b> pro Monat`;
+  sofrm.amount.value = v == null ? '' : fmtNum(v);
+  soSync(); sodlg.showModal();
+}
+sofrm.addEventListener('input', soSync);
+$('#soUse').onclick = () => { sofrm.amount.value = fmtNum(soNeed[soK]); soSync(); };
+$('#soClose').onclick = () => sodlg.close();
+sofrm.addEventListener('submit', e => {
+  e.preventDefault();
+  const raw = sofrm.amount.value.trim(), v = parseNum(raw);
+  if (raw && (isNaN(v) || v < 0)) { $('#soCmp').textContent = 'Bitte einen gültigen Betrag eingeben.'; $('#soCmp').style.color = 'var(--warn)'; return; }
+  S.settings['so' + soK] = raw ? r2(v) : null;
+  save(); sodlg.close(); toast('Dauerauftrag gespeichert');
+});
+
 // ---------- Ereignisse ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],[data-delcomp],tr.click');
+  const t = e.target.closest('[data-so],[data-add],[data-demo],[data-yr],[data-mo],[data-delchg],[data-delcomp],tr.click');
   if (!t) return;
-  if (t.dataset.delcomp) {
+  if (t.dataset.so) openSo(+t.dataset.so);
+  else if (t.dataset.delcomp) {
     if (!confirm('Diesen Ausgleich löschen?')) return;
     S.comps = S.comps.filter(c => c.id !== t.dataset.delcomp); save(); toast('Ausgleich gelöscht');
   } else if (t.dataset.delchg) {

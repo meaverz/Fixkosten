@@ -12,6 +12,7 @@ Die App läuft im Browser, auch offline, und lässt sich auf Handy und PC wie ei
   - *Monatlich überweisen*: Summe aller Abbuchungen des Jahres geteilt durch 12. Mit diesem gleichbleibenden Betrag pro Monat sind alle Fixkosten des Jahres gedeckt, auch jährliche oder vierteljährliche.
   - *Anteil pro Person*: Die Hauptperson trägt ihre eigenen Fixkosten plus 50 % der geteilten, die zweite Person 50 % der geteilten plus alle Posten, die sie zu 100 % übernimmt.
   - *Startpuffer*: Fallen teure Posten früh im Jahr an (z. B. die Kfz-Versicherung im Januar), ist am Anfang noch nicht genug angespart. Die App rechnet aus, wie viel am 1. Januar auf dem Konto liegen muss, damit es nie ins Minus rutscht, und wie sich der Puffer auf beide Personen verteilt.
+  - *Dauerauftrag*: Ein Klick auf den Monatsbetrag einer Person öffnet ein kleines Fenster, in dem du den aktuellen Dauerauftrag einträgst. Unter dem Betrag steht dann, ob der Dauerauftrag passt, zu niedrig oder höher als nötig ist.
   - *Ende Dezember*: Die Monatsrate ist so berechnet, dass am Jahresende genau der Startpuffer für den Januar des Folgejahres auf dem Konto liegt. Ändern sich die Kosten im nächsten Jahr (neuer Vertrag, Erhöhung), wird der Unterschied schon im laufenden Jahr als *Pufferanpassung* mit angespart, bei sinkenden Kosten entsprechend weniger.
   - Diagramm der Abbuchungen je Monat mit der Monatsrate als Linie, die nächsten Abbuchungen und der Monatsverlauf des Kontos.
   - Mit den Pfeilen wechselst du das Jahr.

@@ -22,6 +22,7 @@ h2{font-size:clamp(26px,3vw,34px)}h3{font-size:17px;margin:0 0 10px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 clamp(14px,3vw,28px)}
 header{position:sticky;top:0;z-index:10;background:var(--bg);border-top:4px solid var(--acc);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:18px;min-height:60px}
+#sync{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap}#sync.warn{color:var(--warn)}
 .logo{display:flex;align-items:center;gap:10px;font-size:20px;font-stretch:112%;font-weight:800}.logo img{width:30px;height:30px;border-radius:7px}
 nav{display:flex;gap:4px;margin-left:auto}
 nav a{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
@@ -112,6 +113,7 @@ dialog form{display:grid;gap:12px}
 <body>
 <header><div class="wrap">
  <div class="logo"><img src="icons/icon.svg" alt=""><span>Fixkosten</span></div>
+ <a href="#einstellungen" id="sync" title="Synchronisierung"></a>
  <nav id="nav">
   <a href="#uebersicht" data-n="uebersicht"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Übersicht</a>
   <a href="#fixkosten" data-n="fixkosten"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Fixkosten</a>
@@ -228,8 +230,13 @@ dialog form{display:grid;gap:12px}
    <p class="note" style="margin:0">Gerundet wird pro Person. Aufrunden sorgt für einen kleinen Überschuss, der sich auf dem Konto sammelt.</p>
   </div>
   <div class="card grid">
+   <h3>OneDrive-Synchronisierung</h3>
+   <p class="note" style="margin:0" id="odInfo"></p>
+   <div class="row"><button class="pri" id="odConn" hidden>Mit OneDrive verbinden</button><button id="odNow" hidden>Jetzt abgleichen</button><button id="odOff" hidden>Trennen</button></div>
+  </div>
+  <div class="card grid">
    <h3>Daten</h3>
-   <p class="note" style="margin:0">Alle Daten bleiben auf diesem Gerät im Browser. Mach ab und zu eine Sicherung, besonders bevor du Browserdaten löschst oder das Gerät wechselst.</p>
+   <p class="note" style="margin:0">Die Daten liegen immer auch in diesem Browser. Ohne OneDrive: Mach ab und zu eine Sicherung, besonders bevor du Browserdaten löschst oder das Gerät wechselst.</p>
    <div class="row">
     <button id="exp">Sicherung herunterladen</button>
     <button id="impB">Sicherung einspielen</button><input type="file" id="imp" accept="application/json,.json" hidden>
@@ -338,6 +345,7 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-$
 
 let S = load();
 if (S.merged) { delete S.merged; localStorage.setItem(KEY, JSON.stringify(S)); }
+let snapPrev = snapOf(S);
 let calY = today.getFullYear(), calM = today.getMonth();
 
 function load() {
@@ -354,6 +362,7 @@ function norm(d) {
     items: (d.items || []).filter(i => i && i.name && /^\d{4}-\d{2}-\d{2}$/.test(i.first))
       .map(i => { const {shared, ...rest} = i; return {...rest, changes: Array.isArray(i.changes) ? i.changes : [], payer: ['p1', 'half', 'p2'].includes(i.payer) ? i.payer : shared ? 'half' : 'p1'}; }),
     comps: Array.isArray(d.comps) ? d.comps : [],
+    del: d.del && typeof d.del === 'object' ? d.del : {},
   };
   // Betragsänderungen, die spätestens zum 1. Januar des laufenden Jahres gelten, in den Betrag übernehmen.
   // Der alte Betrag bleibt in `history`, damit Vorjahre richtig gerechnet werden.
@@ -372,9 +381,30 @@ function norm(d) {
   }
   return out;
 }
+// Für den Abgleich zwischen Geräten: Jeder Vertrag und jeder Ausgleich bekommt beim Ändern einen
+// Zeitstempel `u`, Löschungen werden in `del` vermerkt. Beim Abgleich gewinnt je Eintrag der neuere Stand.
+function canon(v, keepU) {
+  if (Array.isArray(v)) return '[' + v.map(x => canon(x, keepU)).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => (keepU || k !== 'u') && v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(v[k], keepU)).join(',') + '}';
+  return JSON.stringify(v ?? null);
+}
+function snapOf(d) {
+  const m = new Map([...d.items, ...d.comps].map(o => [o.id, canon(o)]));
+  m.set('§settings', canon(d.settings));
+  return m;
+}
+function stamp() {
+  const now = Date.now(), cur = snapOf(S);
+  for (const o of [...S.items, ...S.comps]) if (snapPrev.get(o.id) !== cur.get(o.id)) { o.u = now; delete S.del[o.id]; }
+  if (snapPrev.get('§settings') !== cur.get('§settings')) S.settings.u = now;
+  for (const id of snapPrev.keys()) if (id !== '§settings' && !cur.has(id)) S.del[id] = now;
+  snapPrev = cur;
+}
 function save() {
+  stamp();
   localStorage.setItem(KEY, JSON.stringify(S));
   render();
+  odSchedule();
 }
 const parseNum = v => {
   v = String(v ?? '').trim().replace(/\s|€/g, '');
@@ -934,8 +964,150 @@ function demo() {
 let tt;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 2200); }
 
-addEventListener('storage', e => { if (e.key === KEY) { S = load(); bindSettings(); render(); } });
-bindSettings(); render(); route();
+addEventListener('storage', e => { if (e.key === KEY) { S = load(); snapPrev = snapOf(S); bindSettings(); render(); } });
+
+// ---------- OneDrive-Synchronisierung ----------
+// Gleiche App-Registrierung in Microsoft Entra wie ShiftLedger (siehe ENTWICKLUNG.md).
+// Die Datei liegt im App-Ordner dieser Registrierung: OneDrive/Apps/ShiftLedger/fixkosten.json
+const OD_CLIENT = 'e90f66ac-0408-409f-b88a-bce88deba07f';
+const OD_AUTH = 'https://login.microsoftonline.com/common/oauth2/v2.0';
+const OD_SCOPE = 'openid profile offline_access Files.ReadWrite.AppFolder';
+const OD_FILE = 'https://graph.microsoft.com/v1.0/me/drive/special/approot:/fixkosten.json';
+const ODK = 'fixkosten.od';
+const ODR = location.origin + location.pathname;
+const odGet = () => { try { return JSON.parse(localStorage.getItem(ODK) || 'null'); } catch { return null; } };
+const odSet = v => { try { v ? localStorage.setItem(ODK, JSON.stringify(v)) : localStorage.removeItem(ODK); } catch {} };
+const odPatch = x => { const o = odGet(); if (o) odSet({...o, ...x}); };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const q0 = new URLSearchParams(location.search);
+let odBusy = false, odAgain = false, odTimer = null, odNeed = false, odLast = '', odErr = '';
+
+async function odLogin(silent) {
+  const v = b64u(crypto.getRandomValues(new Uint8Array(32))), st = b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  localStorage.setItem(ODK + '.pkce', JSON.stringify({v, st, hash: location.hash, silent: !!silent}));
+  const q = new URLSearchParams({client_id: OD_CLIENT, response_type: 'code', redirect_uri: ODR, scope: OD_SCOPE, code_challenge: ch, code_challenge_method: 'S256', state: st, response_mode: 'query'});
+  const t = odGet(); if (t?.login) q.set('login_hint', t.login);
+  q.set('prompt', silent ? 'none' : 'select_account');
+  location.assign(OD_AUTH + '/authorize?' + q);
+}
+async function odToken(form) {
+  const res = await fetch(OD_AUTH + '/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({client_id: OD_CLIENT, scope: OD_SCOPE, ...form})});
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(j.error_description || j.error || 'Token'), {code: j.error || 'token'});
+  const o = odGet() || {}; let login = o.login;
+  if (j.id_token) { try { const pl = JSON.parse(decodeURIComponent(escape(atob(j.id_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))))); login = pl.preferred_username || login; } catch {} }
+  odSet({...o, at: j.access_token, rt: j.refresh_token || o.rt, exp: Date.now() + ((+j.expires_in || 3600) - 120) * 1000, login});
+  odNeed = false;
+}
+async function odRedirect() {
+  if (!q0.has('code') && !q0.has('error')) return;
+  let pk = null; try { pk = JSON.parse(localStorage.getItem(ODK + '.pkce')); } catch {}
+  localStorage.removeItem(ODK + '.pkce');
+  history.replaceState(null, '', ODR + (pk?.hash || '')); route();
+  if (!pk || q0.get('state') !== pk.st) return;
+  if (q0.has('error')) { odNeed = true; if (!pk.silent) toast('OneDrive-Anmeldung abgebrochen'); return; }
+  try {
+    if (!odGet()) odSet({});
+    await odToken({grant_type: 'authorization_code', code: q0.get('code'), redirect_uri: ODR, code_verifier: pk.v});
+    sessionStorage.removeItem('od.silent');
+    if (!pk.silent) toast('Mit OneDrive verbunden');
+  } catch (e) { odErr = e.message; toast('OneDrive-Anmeldung fehlgeschlagen'); }
+}
+async function odAccess(force) {
+  const t = odGet(); if (!t) return null;
+  if (!force && t.at && Date.now() < t.exp) return t.at;
+  if (t.rt) { try { await odToken({grant_type: 'refresh_token', refresh_token: t.rt}); return odGet().at; } catch (e) { if (e instanceof TypeError) throw e; } }
+  odPatch({at: null, rt: null}); odNeed = true;
+  let tried = true; try { tried = !!sessionStorage.getItem('od.silent'); if (!tried) sessionStorage.setItem('od.silent', '1'); } catch {}
+  if (!tried && document.visibilityState === 'visible' && !q0.has('code')) odLogin(true);
+  return null;
+}
+const payload = () => ({app: 'Fixkosten', v: 1, saved: new Date().toISOString(), settings: S.settings, items: S.items, comps: S.comps, del: S.del});
+const byId = (x, y) => x.id < y.id ? -1 : 1;
+const dataKey = d => canon({s: d.settings, i: [...d.items].sort(byId), c: [...d.comps].sort(byId), d: d.del}, true);
+// Je Eintrag gewinnt der neuere Stand; ein Löschvermerk gewinnt, wenn er neuer ist als der Eintrag.
+function merge(remote) {
+  const R = norm(remote), del = {...R.del};
+  for (const [id, t] of Object.entries(S.del)) del[id] = Math.max(del[id] || 0, t);
+  const pick = (loc, rem) => {
+    const lm = new Map(loc.map(o => [o.id, o])), rm = new Map(rem.map(o => [o.id, o])), out = [];
+    for (const id of new Set([...lm.keys(), ...rm.keys()])) {
+      const l = lm.get(id), r = rm.get(id), best = !r ? l : !l ? r : (r.u || 0) > (l.u || 0) ? r : l;
+      if ((best.u || 0) >= (del[id] || 0)) { out.push(best); delete del[id]; }
+    }
+    return out;
+  };
+  S = {...S, items: pick(S.items, R.items), comps: pick(S.comps, R.comps), del,
+    settings: (R.settings.u || 0) > (S.settings.u || 0) ? R.settings : S.settings};
+  localStorage.setItem(KEY, JSON.stringify(S));
+  snapPrev = snapOf(S); bindSettings(); render();
+}
+function odStatus() {
+  const el = $('#sync'), t = odGet(); let txt = '', warn = false;
+  if (!t) txt = '';
+  else if (odNeed) { txt = 'OneDrive: Anmeldung nötig'; warn = true; }
+  else if (odBusy || odTimer) txt = 'OneDrive: speichert …';
+  else if (odErr) { txt = navigator.onLine ? 'OneDrive: Fehler' : 'Offline'; warn = navigator.onLine; }
+  else txt = odLast ? `OneDrive ✓ ${odLast}` : 'OneDrive verbunden';
+  el.textContent = txt; el.classList.toggle('warn', warn);
+  $('#odConn').hidden = !!(t && !odNeed); $('#odNow').hidden = !t || odNeed; $('#odOff').hidden = !t;
+  $('#odConn').textContent = t && odNeed ? 'Erneut anmelden' : 'Mit OneDrive verbinden';
+  $('#odInfo').textContent = !t
+    ? 'Nicht verbunden. Nach dem Verbinden werden deine Daten automatisch in deinem OneDrive gespeichert (Apps → ShiftLedger → fixkosten.json) und zwischen deinen Geräten abgeglichen.'
+    : `Verbunden${t.login ? ' als ' + t.login : ''}. ${odNeed ? 'Die Anmeldung ist abgelaufen, bitte erneut anmelden.' : odErr ? 'Letzter Versuch fehlgeschlagen: ' + odErr : odLast ? 'Zuletzt abgeglichen um ' + odLast + ' Uhr.' : ''}`;
+}
+function odSchedule() {
+  if (!odGet()) return;
+  odPatch({dirty: true}); clearTimeout(odTimer);
+  odTimer = setTimeout(() => { odTimer = null; odSync(); }, 2500);
+  odStatus();
+}
+async function odSync() {
+  if (!odGet()) return odStatus();
+  if (odBusy) { odAgain = true; return; }
+  odBusy = true; odStatus();
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!navigator.onLine) throw new TypeError('offline');
+      let at = await odAccess(); if (!at) break;
+      let m = await fetch(OD_FILE, {headers: {Authorization: 'Bearer ' + at}, cache: 'no-store'});
+      if (m.status === 401) { at = await odAccess(true); if (!at) break; m = await fetch(OD_FILE, {headers: {Authorization: 'Bearer ' + at}, cache: 'no-store'}); }
+      const o = odGet(); let etag = null, remote = null;
+      if (m.ok) {
+        const meta = await m.json(); etag = meta.eTag;
+        if (etag !== o.etag) {
+          const d = await fetch(meta['@microsoft.graph.downloadUrl'], {cache: 'no-store'});
+          if (!d.ok) throw new Error('Download ' + d.status);
+          remote = await d.json();
+          // Erstes Verbinden eines Geräts, das schon eigene Daten hat: fragen statt doppelt zusammenführen
+          if (!o.etag && S.items.length && (remote.items || []).length && confirm('In OneDrive liegen schon Fixkosten-Daten.\n\nOK: Daten aus OneDrive übernehmen (die Daten auf diesem Gerät werden ersetzt)\nAbbrechen: beide zusammenführen')) {
+            S = norm(remote); localStorage.setItem(KEY, JSON.stringify(S)); snapPrev = snapOf(S); bindSettings(); render();
+          } else merge(remote);
+        }
+      } else if (m.status !== 404) throw new Error('OneDrive ' + m.status);
+      const need = etag === null || (remote ? dataKey(S) !== dataKey(norm(remote)) : o.dirty);
+      if (!need) { odPatch({etag, dirty: false}); break; }
+      const h = {Authorization: 'Bearer ' + at, 'Content-Type': 'application/json'};
+      if (etag) h['If-Match'] = etag; else h['If-None-Match'] = '*';
+      const res = await fetch(OD_FILE + ':/content', {method: 'PUT', headers: h, body: JSON.stringify(payload())});
+      if (res.status === 412 || res.status === 409) { odPatch({etag: '?'}); continue; }
+      if (!res.ok) throw new Error('Upload ' + res.status);
+      const j = await res.json(); odPatch({etag: j.eTag, dirty: false}); break;
+    }
+    odErr = '';
+    if (!odNeed) { const n = new Date(); odLast = pad(n.getHours()) + ':' + pad(n.getMinutes()); }
+  } catch (e) { odErr = e instanceof TypeError ? 'keine Verbindung' : (e.message || 'Fehler'); }
+  finally { odBusy = false; odStatus(); if (odAgain) { odAgain = false; odSchedule(); } }
+}
+$('#odConn').onclick = () => { sessionStorage.removeItem('od.silent'); odLogin(false); };
+$('#odNow').onclick = () => odSync();
+$('#odOff').onclick = () => { odSet(null); odNeed = false; odLast = ''; odErr = ''; odStatus(); toast('OneDrive getrennt, die Daten bleiben auf diesem Gerät'); };
+addEventListener('online', () => odSync());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') odSync(); });
+setInterval(() => { if (document.visibilityState === 'visible' && !odBusy) odSync(); }, 120000);
+bindSettings(); render(); route(); odStatus();
+odRedirect().then(() => odSync());
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 </script>

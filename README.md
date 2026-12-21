@@ -40,9 +40,10 @@ Die App rechnet nach dem Rücklagenprinzip, für jeden Vertrag einzeln:
 
 Folgt man der Rate, liegt auf dem Konto immer genau die Rücklage für die anstehenden Abbuchungen plus die Aufrundung.
 
-## Daten sichern
+## Daten sichern und abgleichen
 
-Die Daten liegen im Speicher des Browsers. Unter *Einstellungen → Sicherung herunterladen* bekommst du eine JSON-Datei, die du auf einem anderen Gerät wieder einspielen kannst.
+- **OneDrive**: Unter *Einstellungen → OneDrive-Synchronisierung* mit deinem Microsoft-Konto verbinden. Die Daten werden dann automatisch in deinem OneDrive gespeichert (`Apps/ShiftLedger/fixkosten.json`) und zwischen deinen Geräten abgeglichen, auch nach Offline-Zeiten. Ändern zwei Geräte gleichzeitig, gewinnt je Vertrag die neuere Änderung. Liegen auf einem Gerät beim ersten Verbinden schon eigene Daten, fragt die App, ob die Daten aus OneDrive übernommen oder beide zusammengeführt werden sollen. Oben in der Kopfzeile steht, wann zuletzt abgeglichen wurde.
+- **Ohne OneDrive**: Die Daten liegen im Speicher des Browsers. Unter *Einstellungen → Sicherung herunterladen* bekommst du eine JSON-Datei, die du auf einem anderen Gerät wieder einspielen kannst.
 
 ## Als App installieren
 
